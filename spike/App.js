@@ -153,7 +153,7 @@ import {
 } from './src/update-io';
 import { installRoute, downloadPercent, updateProblem, laterHides } from './src/update';
 import { advancePlan, arrivalPlan, shareOutcome } from './src/sharein';
-import { keepList, takeNext, waitingLabel } from './src/queue';
+import { keepList, queueCount, takeNext, waitingLabel, waitingNoun } from './src/queue';
 import { cropFits, readSession, serialiseSession } from './src/session';
 import { DEFAULT_PREFS, forgetCustom, parsePrefs, rememberCustom, serialisePrefs, startingStyle } from './src/prefs';
 import { mixColour, mixFromHex, nudge, trackStops } from './src/custom';
@@ -2062,6 +2062,17 @@ function Editor() {
                   {COPY.emptyShareHint}
                 </Text>
               )}
+              {/* Pictures still waiting, on the empty screen: here, inside the
+                  welcome, where the screen already says what to do next, and
+                  not beside Choose. Filled in Signal beside the bar it was a
+                  second primary on a screen that should have one (owner, after
+                  the 1.0.7 release). Its own press, so a tap on it opens the
+                  next waiting picture rather than the panel's picker. */}
+              {!importing && queue.length > 0 ? (
+                <View style={styles.panelWaiting}>
+                  <Waiting queue={queue} palette={palette} onPress={openWaiting} />
+                </View>
+              ) : null}
             </Pressable>
           </View>
         ) : null}
@@ -2335,12 +2346,9 @@ function Editor() {
             caption, and the waiting chip is back in 6s. */}
         {notice && noticeAction && !problem && !busy ? (
           <Chip label={noticeAction.label} palette={palette} on={false} toggle={false} onPress={noticeAction.run} />
-        ) : queue.length > 0 ? (
-          // Filled in Signal, like the bar's one primary: pictures are waiting
-          // and this is the way to them. As an outline beside the grey caption
-          // it read as decoration (1.0.7 device pass). Not a toggle, so it
-          // never announces itself as "selected".
-          <Chip label={waitingLabel(queue)} palette={palette} on toggle={false} onPress={openWaiting} />
+        ) : src && queue.length > 0 ? (
+          // Only with a card open: on the empty screen the panel carries it.
+          <Waiting queue={queue} palette={palette} onPress={openWaiting} />
         ) : null}
       </View>
 
@@ -3249,6 +3257,39 @@ const clamp01 = (v) => {
   return v < 0 ? 0 : v > 1 ? 1 : v;
 };
 
+/**
+ * Pictures waiting behind this one. A quiet outlined pill, the chip's shape,
+ * whose only colour is the count in a small Signal badge: enough to be seen,
+ * not enough to compete with the bar's one primary.
+ *
+ * 1.0.7 drew it as a filled Signal chip because as a plain outline it read as
+ * decoration; filled, it sat on top of Choose screenshot as a second primary
+ * (owner, after the release). The badge is the middle: the number is what a
+ * person needs to notice, so the number is what carries the colour.
+ *
+ * TalkBack reads the whole sentence ("2 screenshots waiting"), not the badge
+ * and the words as two pieces.
+ */
+function Waiting({ queue, palette, onPress }) {
+  const label = waitingLabel(queue);
+  if (label === null) return null;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[styles.chip, styles.waiting, { borderColor: palette.hairline }]}
+    >
+      <View style={[styles.waitingBadge, { backgroundColor: palette.signal }]}>
+        <Text style={[styles.waitingCount, { color: palette.onSignal }]}>{queueCount(queue)}</Text>
+      </View>
+      <Text style={[styles.chipText, { color: palette.text }]} numberOfLines={1}>
+        {waitingNoun(queue)}
+      </Text>
+    </Pressable>
+  );
+}
+
 /** A small selectable label. On state is shown by fill AND border, not colour alone. */
 // `toggle` false is for a chip that is an action, not a choice, such as the
 // Style sheet's Reset: TalkBack must not read it as "selected".
@@ -3597,6 +3638,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   chipText: { ...TYPE.label },
+  // The waiting pill (Waiting): the chip, with the count's badge leading.
+  waiting: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingLeft: SPACE.sm },
+  // A floor, not a fixed size, so a larger font grows the badge, not clips it.
+  waitingBadge: {
+    minWidth: 24,
+    minHeight: 24,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: RADIUS.pill,
+  },
+  waitingCount: { ...TYPE.label, fontSize: 13 },
+  panelWaiting: { marginTop: SPACE.lg },
 
   // A text button: no fill, no border, only the touch target around the word.
   textButton: { minHeight: TOUCH, minWidth: TOUCH, justifyContent: 'center', alignItems: 'center', paddingHorizontal: SPACE.sm },

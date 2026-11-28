@@ -9,7 +9,7 @@ import * as real from './queue.js';
 import { COPY, fill } from './copy.js';
 
 const BREAK = process.env.BREAK || '';
-let { enqueue, takeNext, dropAll, keepList, queueCount, waitingLabel, skippedNotice } = real;
+let { enqueue, takeNext, dropAll, keepList, queueCount, waitingLabel, waitingNoun, skippedNotice } = real;
 
 if (BREAK === 'enqueue_keeps_opening') {
   // The picture being opened is queued too, so it would open twice.
@@ -58,6 +58,10 @@ if (BREAK === 'enqueue_keeps_opening') {
   waitingLabel = (q) => (q.length === 1 ? COPY.waitingOne : fill(COPY.waitingMany, { count: q.length }));
 } else if (BREAK === 'label_no_count') {
   waitingLabel = (q) => (q.length === 0 ? null : COPY.waitingOne);
+} else if (BREAK === 'noun_always_plural') {
+  waitingNoun = (q) => (q.length ? COPY.waitingNounMany : null);
+} else if (BREAK === 'noun_empty_shows') {
+  waitingNoun = (q) => (q.length === 1 ? COPY.waitingNounOne : COPY.waitingNounMany);
 } else if (BREAK === 'skipped_zero_shows') {
   skippedNotice = (n) => fill(COPY.skipped, { count: n });
 } else if (BREAK === 'skipped_nan_shows') {
@@ -145,6 +149,14 @@ console.log('\nthe chip');
   check('one -> singular', waitingLabel([A]) === COPY.waitingOne, waitingLabel([A]));
   check('two -> plural with the count', waitingLabel([A, B]) === '2 screenshots waiting', waitingLabel([A, B]));
   check('ten -> plural with the count', waitingLabel(many(10)) === '10 screenshots waiting', waitingLabel(many(10)));
+}
+
+console.log('\nthe chip, drawn: the words beside the count badge');
+{
+  check('nothing waiting -> no words', waitingNoun([]) === null, waitingNoun([]));
+  check('one -> singular', waitingNoun([A]) === 'screenshot waiting', waitingNoun([A]));
+  check('two -> plural', waitingNoun([A, B]) === 'screenshots waiting', waitingNoun([A, B]));
+  check('and the badge says how many', queueCount(many(10)) === 10, queueCount(many(10)));
 }
 
 console.log('\nthe skipped notice');

@@ -67,6 +67,7 @@ const LABEL_KEYS = new Set([
   'viewSaved', 'saveAsJpeg', 'switchOn', 'switchOff',
   'updateGet', 'updateLater', 'devTitle',
   'saveShort', 'copyImage', 'discard', 'keepEditing', 'replace',
+  'waitingNounOne', 'waitingNounMany',
 ]);
 
 const BREAK = process.env.BREAK || '';

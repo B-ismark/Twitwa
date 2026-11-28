@@ -410,7 +410,7 @@ cd spike && node src/update.test.mjs     # 142 checks on the update check, Later
 cd spike && node src/sharein.test.mjs    # 98 checks on what a received share means, the queue plans, and its contract with the Kotlin
 cd spike && node src/encoder.test.mjs    # 71 checks on which encoder writes the card, the PNG chunk reader, and the contract with the pixels Kotlin
 cd spike && node src/out.test.mjs        # 117 checks on when Save asks for a permission, what a failed Share/Save/Copy says, and the contract with the out Kotlin, its manifest and App.js
-cd spike && node src/queue.test.mjs      # 38 checks on the multi-image queue: cap, order, the keep list, the chip and skipped wording
+cd spike && node src/queue.test.mjs      # 42 checks on the multi-image queue: cap, order, the keep list, the waiting pill's sentence, words and count, and skipped wording
 cd spike && node src/icons.test.mjs      # 101 checks: every icon the app names exists, every path parses, icon-only controls keep 44dp
 cd spike && node src/mark.test.mjs       # 26 checks: the mark stays in the launcher's safe circle, and art.mjs draws from it
 cd spike && node src/format.test.mjs     # 13 checks on P6's export format: extension, MIME, quality, and which outputs follow the choice (Copy never does)
@@ -492,7 +492,7 @@ for t in src/pixels.test.mjs src/read.test.mjs src/recover.test.mjs \
   for b in $(grep -o "BREAK [!=]== '[a-z_0-9]*'" "$t" | sed "s/.*'\\(.*\\)'/\\1/" | sort -u); do
     BREAK=$b node "$t" >/dev/null 2>&1; [ $? = 1 ] || echo "NOT RED: $t $b"
   done
-done                                     # silence is the pass; 672 mutations (2026-11-28, counted as run, after 1.0.7's own yes/no dialog)
+done                                     # silence is the pass; 674 mutations (2026-11-28, counted as run, after the waiting pill moved into context)
 ```
 
 Two things this loop had wrong, both of which hid mutations rather than reporting
