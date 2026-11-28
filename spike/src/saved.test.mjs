@@ -1,7 +1,7 @@
 // Tests for src/saved.js.
 //
 //   for b in uri_bare_id uri_rewrites uri_any_scheme uri_no_digit_check \
-//            notice_same notice_never_long; do
+//            notice_same notice_never_long notice_warn_short; do
 //     BREAK=$b node src/saved.test.mjs >/dev/null 2>&1; echo "$b -> $?"
 //   done
 //
@@ -17,6 +17,7 @@ else if (BREAK === 'uri_any_scheme') F.viewUri = (id) => (typeof id === 'string'
 else if (BREAK === 'uri_no_digit_check') F.viewUri = (id) => (typeof id === 'string' && id.startsWith('content://media/') ? id : real.viewUri(id));
 else if (BREAK === 'notice_same') F.noticeMs = () => real.NOTICE_MS;
 else if (BREAK === 'notice_never_long') F.noticeMs = (a) => (a ? real.NOTICE_MS : real.NOTICE_ACTION_MS);
+else if (BREAK === 'notice_warn_short') F.noticeMs = (a) => real.noticeMs(a);
 
 let ran = 0;
 let fails = 0;
@@ -38,9 +39,11 @@ console.log('viewUri: the id an Asset reports, as a URI the gallery opens');
   }
 }
 
-console.log('noticeMs: a notice with a button stays longer');
+console.log('noticeMs: a notice with a button, or a warning, stays longer');
 {
-  check('no action: 2.5s', F.noticeMs(false) === 2500);
+  check('no action: 4s', F.noticeMs(false) === 4000);
+  check('a warning with no action: 6s (the skipped notice)', F.noticeMs(false, true) === 6000);
+  check('a plain notice is not a warning by default', F.noticeMs(false) === F.noticeMs(false, false));
   check('an action: 6s', F.noticeMs(true) === 6000);
   check('and the longer one is longer', F.noticeMs(true) > F.noticeMs(false));
 }

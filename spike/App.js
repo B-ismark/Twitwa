@@ -42,10 +42,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   BackHandler,
   DevSettings,
   Linking,
+  Modal,
   PixelRatio,
   Platform,
   Pressable,
@@ -159,6 +159,7 @@ import { DEFAULT_PREFS, forgetCustom, parsePrefs, rememberCustom, serialisePrefs
 import { mixColour, mixFromHex, nudge, trackStops } from './src/custom';
 import { formatFor } from './src/format';
 import { noticeMs } from './src/saved';
+import { confirm, respond, subscribe } from './src/confirm';
 import { onShare, shareInAvailable, takeShare } from './src/sharein-io';
 import { COPY, fill } from './src/copy';
 import { RADIUS, SPACE, TOUCH, TYPE, paletteFor } from './src/theme';
@@ -357,6 +358,12 @@ function Editor() {
     setNotice(text);
     setNoticeAction(action);
   }, []);
+  // The text of the notice on screen when it is a warning ("Skipped 2 that
+  // couldn't be opened"), which stays as long as one with a button. Held as
+  // the TEXT rather than a flag beside `notice`, so any later plain
+  // setNotice(...) is not a warning without having to remember to clear one.
+  const [warnText, setWarnText] = useState(null);
+  const noticeWarn = notice !== null && notice === warnText;
   // 'png' | 'jpeg', from the More menu's switch and remembered (prefs). Share
   // and Save follow it; Copy never does (src/format.js).
   const [format, setFormat] = useState(DEFAULT_PREFS.format);
@@ -905,7 +912,10 @@ function Editor() {
         setProblem(null);
         setNotice(null);
         const opened = await openImage(leaf.open, 'share');
-        if (opened && leaf.notice) setNotice(leaf.notice);
+        if (opened && leaf.notice) {
+          setWarnText(leaf.notice);
+          setNotice(leaf.notice);
+        }
       } finally {
         endImport();
       }
@@ -939,9 +949,12 @@ function Editor() {
       emit('share.in.ask', { why, replace: false, stale });
       if (stale) return;
       settle(plan.keep);
-      if (plan.keep.notice) setNotice(plan.keep.notice);
+      if (plan.keep.notice) {
+        setWarnText(plan.keep.notice);
+        setNotice(plan.keep.notice);
+      }
     };
-    Alert.alert(
+    confirm(
       COPY.replaceCardTitle,
       COPY.replaceCardBody,
       [
@@ -1296,9 +1309,9 @@ function Editor() {
       setNoticeAction(null);
       return undefined;
     }
-    const t = setTimeout(() => setNotice(null), noticeMs(Boolean(noticeAction)));
+    const t = setTimeout(() => setNotice(null), noticeMs(Boolean(noticeAction), noticeWarn));
     return () => clearTimeout(t);
-  }, [notice, noticeAction]);
+  }, [notice, noticeAction, noticeWarn]);
 
   // The card went somewhere (Share, Save, Copy). A finished card is not worth
   // bringing back at the next launch, so its session file goes, but only when
@@ -1440,7 +1453,7 @@ function Editor() {
     // the press event.
     if (again !== true && alreadySaved(ed, prev, shownUri.current, format)) {
       emit('P5.save', { ok: false, reason: 'already saved' });
-      Alert.alert(COPY.alreadySavedTitle, COPY.alreadySavedBody, [
+      confirm(COPY.alreadySavedTitle, COPY.alreadySavedBody, [
         { text: COPY.alreadySavedOk, style: 'cancel' },
         { text: COPY.saveAgain, onPress: () => save(true) },
       ]);
@@ -1841,7 +1854,7 @@ function Editor() {
   // screenshot, open the picker over it). Found in review, 2026-09-23.
   const confirmDiscard = useCallback((title, body, onDiscard) => {
     const asked = shownUri.current;
-    Alert.alert(
+    confirm(
       title,
       body,
       [
@@ -1961,6 +1974,8 @@ function Editor() {
   else if (busy) caption = COPY.working;
   else if (notice) caption = notice;
   else if (ed && ed.tool === 'crop') caption = COPY.cropHint;
+  // A notice is the one caption drawn as a pill (see the caption row).
+  const pill = Boolean(notice) && !problem && !busy;
   // Nothing at rest. It used to carry the export's size, "1080 by 2173",
   // which nobody holding the app acts on (the owner's call, 2026-09-23). The
   // strip keeps its height when empty, so the layout does not jump and the
@@ -2286,13 +2301,30 @@ function Editor() {
               confirmation, and before this nothing announced it. Only for those
               two: the crop hint also lives here, and a live region would read it
               out every time Crop opens. */}
-          <Text
-            style={[styles.caption, { color: problem ? palette.text : palette.graphite }]}
-            numberOfLines={CAPTION_LINES}
-            accessibilityLiveRegion={problem || notice ? 'polite' : 'none'}
+          {/* A notice ("Saved to Photos", "Skipped 2 that couldn't be opened")
+              is drawn as a pill on Surface in the text colour, not as the grey
+              caption the crop hint uses. As grey text it was easy to miss, the
+              owner's finding on the 1.0.7 device pass, and it is the only
+              thing that says a share lost a picture. The pill sits inside the
+              same fixed row, so it moves nothing. Only the wrapper's style
+              changes: the Text is the same element either way, so TalkBack
+              hears its live region change rather than a new view appearing,
+              which it does not reliably announce. */}
+          <View
+            style={
+              pill
+                ? [styles.noticePill, { backgroundColor: palette.surface, borderColor: palette.hairline }]
+                : styles.noticePlain
+            }
           >
-            {caption}
-          </Text>
+            <Text
+              style={[styles.caption, pill ? styles.noticeText : null, { color: problem || pill ? palette.text : palette.graphite }]}
+              numberOfLines={CAPTION_LINES}
+              accessibilityLiveRegion={problem || notice ? 'polite' : 'none'}
+            >
+              {caption}
+            </Text>
+          </View>
         </Pressable>
         {/* Pictures queued behind this card (the rest of a multi-image share, or a
             share kept over unsaved work). Tapping asks the same question a new
@@ -2304,7 +2336,11 @@ function Editor() {
         {notice && noticeAction && !problem && !busy ? (
           <Chip label={noticeAction.label} palette={palette} on={false} toggle={false} onPress={noticeAction.run} />
         ) : queue.length > 0 ? (
-          <Chip label={waitingLabel(queue)} palette={palette} on={false} toggle={false} onPress={openWaiting} />
+          // Filled in Signal, like the bar's one primary: pictures are waiting
+          // and this is the way to them. As an outline beside the grey caption
+          // it read as decoration (1.0.7 device pass). Not a toggle, so it
+          // never announces itself as "selected".
+          <Chip label={waitingLabel(queue)} palette={palette} on toggle={false} onPress={openWaiting} />
         ) : null}
       </View>
 
@@ -2380,7 +2416,83 @@ function Editor() {
           closeLabel={COPY.close}
         />
       ) : null}
+      <ConfirmHost palette={palette} />
     </GestureHandlerRootView>
+  );
+}
+
+/**
+ * The app's yes/no question, drawn from the theme rather than by Android
+ * (src/confirm.js says why, and holds the queue and the rules).
+ *
+ * A Modal, so it is its own window: TalkBack cannot wander behind it, Back
+ * goes to onRequestClose and not to the editor's BackHandler, and it sits
+ * over the Style sheet and the menu without either knowing. Back and a tap on
+ * the dimmed screen both answer 'dismiss', which runs the ask's onDismiss if
+ * it has one, as Alert.alert did with `cancelable: true`.
+ *
+ * The safe choice is the filled button, the action asked about the outlined
+ * one, and they share a row that wraps: at the largest font, "Keep editing"
+ * and "Discard" do not fit side by side on a 360dp phone, and the safe one
+ * then drops under the other, nearest the thumb.
+ */
+function ConfirmHost({ palette }) {
+  const [dialog, setDialog] = useState(null);
+  useEffect(() => subscribe(setDialog), []);
+  // The last question shown, kept so the card fades out with the dimmed
+  // screen when it is answered instead of vanishing ahead of it. A tap on
+  // that fading card is refused by respond(): its id is no longer the head.
+  const last = useRef(null);
+  if (dialog) last.current = dialog;
+  const shown = dialog || last.current;
+  const id = dialog ? dialog.id : null;
+  const dismiss = useCallback(() => {
+    if (id !== null) respond(id, 'dismiss');
+  }, [id]);
+  return (
+    <Modal
+      visible={dialog !== null}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={dismiss}
+    >
+      <View style={styles.dialogScrim}>
+        {/* The dimmed screen around the card. Not a TalkBack stop: Back does
+            the same, and a nameless full-screen button is noise. */}
+        <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessible={false} />
+        {shown ? (
+          <View
+            style={[styles.dialogCard, { backgroundColor: palette.surface, borderColor: palette.hairline }]}
+            accessibilityViewIsModal
+          >
+            <Text style={[styles.dialogTitle, { color: palette.text }]} accessibilityRole="header">
+              {shown.title}
+            </Text>
+            {shown.body ? <Text style={[styles.dialogBody, { color: palette.graphite }]}>{shown.body}</Text> : null}
+            <View style={styles.dialogButtons}>
+              <Pressable
+                onPress={() => respond(shown.id, 'other')}
+                accessibilityRole="button"
+                accessibilityLabel={shown.other.text}
+                style={[styles.dialogButton, { borderColor: palette.hairline }]}
+              >
+                <Text style={[styles.actionText, { color: palette.text }]}>{shown.other.text}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => respond(shown.id, 'safe')}
+                accessibilityRole="button"
+                accessibilityLabel={shown.safe.text}
+                style={[styles.dialogButton, { backgroundColor: palette.signal, borderColor: palette.signal }]}
+              >
+                <Text style={[styles.actionText, { color: palette.onSignal }]}>{shown.safe.text}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+      </View>
+    </Modal>
   );
 }
 
@@ -2842,7 +2954,7 @@ function StyleStrip({ ed, setEd, onRemember, palette, stops, stopLabel, frameLab
   );
   // Long-press removes, and the same is offered to TalkBack as an action so
   // it does not need a gesture. The card on screen keeps its colour.
-  const askRemove = (hex) => Alert.alert(COPY.removeColourTitle, undefined, [
+  const askRemove = (hex) => confirm(COPY.removeColourTitle, undefined, [
     { text: COPY.cancel, style: 'cancel' },
     { text: COPY.removeColour, style: 'destructive', onPress: () => onRemember((prefs) => forgetCustom(prefs, hex)) },
   ]);
@@ -3420,6 +3532,45 @@ const styles = StyleSheet.create({
   captionGrow: { flex: 1 },
   captionWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: SPACE.lg },
   caption: { ...TYPE.caption, lineHeight: CAPTION_LINE, textAlign: 'center' },
+  // A notice's pill. Its vertical padding is 2, not a SPACE step: the row is
+  // `captionHeight`, two caption lines plus SPACE.sm, and the pill has to hold
+  // both lines inside that at every font scale or the stage above would move.
+  noticePill: {
+    alignSelf: 'center',
+    maxWidth: '100%',
+    paddingHorizontal: SPACE.md,
+    paddingVertical: 2,
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  noticeText: { fontWeight: '600' },
+  // The same wrapper when there is no notice: stretched, as the bare caption
+  // Text was before the pill, so the crop hint and problems sit where they did.
+  noticePlain: { alignSelf: 'stretch' },
+
+  // The yes/no question (ConfirmHost). The scrim is the one colour here that
+  // is not a token: it is the same black at half strength in both schemes,
+  // because its job is to push the screen back, not to be a colour.
+  dialogScrim: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: SPACE.xl, backgroundColor: 'rgba(0,0,0,0.5)' },
+  dialogCard: {
+    width: '100%',
+    maxWidth: 420,
+    padding: SPACE.xl,
+    borderRadius: RADIUS.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  dialogTitle: { ...TYPE.title },
+  dialogBody: { ...TYPE.body, marginTop: SPACE.sm },
+  dialogButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.xl },
+  dialogButton: {
+    flexGrow: 1,
+    minHeight: TOUCH + 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: SPACE.lg,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+  },
 
   // The Style sheet: anchored to the bottom of the stage area, which is the top
   // of the caption and the bars, so it sits just above them and floats over the

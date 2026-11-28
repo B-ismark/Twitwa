@@ -22,12 +22,18 @@ export function viewUri(id) {
   return id.startsWith(MEDIA) && /\/[0-9]+$/.test(id) ? id : null;
 }
 
-export const NOTICE_MS = 2500;
+// 4s, up from 2.5s in 1.0.7: on the device pass the owner found the notices
+// easy to miss, and 2.5s is less than it takes to look down from the card,
+// find the line and read it.
+export const NOTICE_MS = 4000;
 // With a button on it: a thumb has to read the sentence, decide, and reach the
-// chip, and a chip that vanishes under the finger is worse than none.
+// chip, and a chip that vanishes under the finger is worse than none. A
+// warning gets the same time: "Skipped 2 that couldn't be opened" is news the
+// person did not ask for, about pictures that are not on screen, and it is the
+// one notice that explains something missing.
 export const NOTICE_ACTION_MS = 6000;
 
-/** How long a notice stays, given whether it carries an action. */
-export function noticeMs(hasAction) {
-  return hasAction ? NOTICE_ACTION_MS : NOTICE_MS;
+/** How long a notice stays, given whether it carries an action or is a warning. */
+export function noticeMs(hasAction, warn = false) {
+  return hasAction || warn ? NOTICE_ACTION_MS : NOTICE_MS;
 }
