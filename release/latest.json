@@ -1,7 +1,7 @@
 {
-  "versionCode": 7,
-  "versionName": "1.0.6",
-  "url": "https://github.com/B-ismark/Twitwa/releases/download/v1.0.6/twitwa-1.0.6.apk",
-  "sha256": "8514eaa829e33fca2454b33f32e964e0fd884e12bafbc3f23e08c112a05dd25e",
-  "notes": "Sharper cards: your screenshot is no longer shrunk, so saved cards keep every pixel of the original. Very long screenshots are still scaled to fit, now smoothly. Corners is gone from Style. Needs a 64-bit phone. Installs over 1.0.1 to 1.0.5."
+  "versionCode": 8,
+  "versionName": "1.0.7",
+  "url": "https://github.com/B-ismark/Twitwa/releases/download/v1.0.7/twitwa-1.0.7.apk",
+  "sha256": "c385a12067c468fc21571275c15883ebecef67216e9129565c35f6524d66a886",
+  "notes": "Share several screenshots at once, one card each. Twitwa remembers your padding, background and format. Six new backgrounds and your own colours, Save as JPEG for chat apps, and View after Save. A new icon and splash, a steadier layout, better colour on white and cream screenshots, and a smaller download. Needs a 64-bit phone. Installs over 1.0.1 to 1.0.6."
 }

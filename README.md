@@ -97,7 +97,7 @@ What the extra recipients *do* change, none of it about policy:
   **124,548,439 bytes**, which is not a thing anyone sends over a chat app. It
   was **32,886,397 bytes** after two Gradle properties, and is **19,211,087**
   since 2026-09-22, when the owner dropped 32-bit and R8 went on; 1.0.2, with
-  the share-in module, is **19,220,311**, 1.0.3 is **19,220,639**, 1.0.4 is **19,230,939**, 1.0.5 is **19,236,487**, and 1.0.6 is **19,235,347**. See "Making the
+  the share-in module, is **19,220,311**, 1.0.3 is **19,220,639**, 1.0.4 is **19,230,939**, 1.0.5 is **19,236,487**, 1.0.6 is **19,235,347**, and 1.0.7, with the P5 levers below, is **16,349,881**. See "Making the
   APK small enough to send" below — the whole of the problem was in `lib/`.
 - **Nothing tells a recipient that a new version exists.** There is no store, so
   there is no update notification unless the app makes one. See "Telling people
@@ -909,7 +909,7 @@ exercised there would show on first use.
 
 Read off the released 1.0.6 APK (19,235,347 bytes; its zip entries sum to
 19,076,775). The savings column is **EXPECTED**, from these entries, until an
-APK built with the levers is weighed; nothing in it has been built yet.
+APK built with the levers is weighed, and 1.0.7 was: see **Measured** after the table.
 
 | entry in 1.0.6 | bytes | lever | expected saving |
 | --- | ---: | --- | ---: |
@@ -918,6 +918,8 @@ APK built with the levers is weighed; nothing in it has been built yet.
 | `lib/arm64-v8a/libnative-imagetranscoder.so` | 224,841 | `android.packagingOptions.excludes=**/libnative-imagetranscoder.so` | 224,841 |
 | `resources.arsc`, Stored and must stay so: 74 non-English locales' type chunks | 278,224 of 1,237,532 | `localeFilters += ['en']` | 278,224, plus most of the 324,612-byte global string pool |
 | `res/` | 829,698 | `android.enableShrinkResourcesInReleaseBuilds=true` | not estimated |
+
+**Measured** on the released 1.0.7 APK (2026-11-28): **16,349,881 bytes**, 2,885,466 less than 1.0.6, against roughly 16.8 MB expected. The bundle is Defl:N, 3,003,964 bytes held in 1,192,224 (it also grew, with 1.0.7's features); `libstatic-webp.so` and `libnative-imagetranscoder.so` are gone; `resources.arsc` is 485,528, down from 1,237,532; `res/` entries are 396,212 in the zip (573,566 inflated). Cold start, `tools/coldstart.sh` on a Pixel 6 Pro, median of the warm runs: 1.0.6 about 120 ms, 1.0.7 about 308 ms, but most of that is a change in what is timed (the new splash holds the first frame until React has drawn); the same 1.0.7 with its bundle re-stored measured about 272 ms, so compression itself costs about 37 ms. Splash and adaptive icon were seen on the phone.
 
 Firm levers sum to about 2.14 MB; with the locale chunks about 2.41 MB, so
 roughly 16.8 MB if all of it lands (EXPECTED). The bundle is the big one and it
