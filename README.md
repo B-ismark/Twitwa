@@ -124,6 +124,7 @@ Started: `spike/`. An Expo SDK 57 project holding the Phase 0 spike.
 | `src/recover.js` | When the photo picker's launcher has died and what to do about it: detect the recreation, recognise the rejection, bound the resume flag, and reload at most once. Pure, so the policy is testable without a phone |
 | `src/sharein.js` | What the native share-in module's answer means: open a `file://` copy, show a sentence, or do nothing. Pure, and it tells "no share" apart from "the module is not in this build", which look the same on screen |
 | `src/queue.js` | The pictures of a multi-image share waiting behind the card on screen: cap of 10, order, the keep list native `take` is told, the chip's plural and the skipped sentence. Pure |
+| `src/confirm.js` | The app's own yes/no question, in place of react-native's `Alert.alert`, whose Android dialog ignored the theme. Takes Alert's arguments, so the four asks changed by one word; holds the queue (a second ask waits, it does not replace the first) and the rules (the `cancel` button is the safe, filled one; Back and a tap outside run `onDismiss` only; an answer names the dialog it answers, so a double tap cannot answer the next one unseen). Pure; `ConfirmHost` in App.js draws it |
 | `src/sharein-io.js` | The JS face of `modules/twitwa-share-in`. Optional, so a build without the module reads as no share rather than a crash |
 | `modules/twitwa-share-in/` | Native module of our own. Kotlin: holds the newest unread `ACTION_SEND` or `ACTION_SEND_MULTIPLE`, copies the picture into `cache/shared-in/`, and emits `onShare` when one arrives while running. Autolinked from `modules/`. Run on the owner's Pixel on 2026-09-23: cold, warm, after Back, two pictures, a refused file, from Recents |
 | `plugins/withShareInRestore.js` | Patches the generated `MainActivity.kt` so a share replayed after process death is not imported twice. The Expo template calls `super.onCreate(null)`, which hides the saved state from every lifecycle listener; the call goes in just before that line |
@@ -163,7 +164,7 @@ Started: `spike/`. An Expo SDK 57 project holding the Phase 0 spike.
 decode, orientation, status bar, crop, sample, compose, encode, write — with every
 decision delegated to `plan.js`/`sizing.js`/`pixels.js`/`read.js`, which is why
 those carry 411 checks and 78 mutations between them while the renderer carries
-none (**1719 checks and 286 mutations** as of 2026-09-24 — mutations re-derived 2026-11-25, after P5, as **399** (102 from the `--list-mutants` loop and 297 from the grep loop), after P6 items 1-4 as **430** (102 and 328), after P6 item 5 as **461** (102 and 359), after P4.3's native encoder as **506** (102 and 404; the grep loop was 359 before this and 360 by this count, one more than the line above recorded), and after P5's out module (Share, Save and Copy in our own Kotlin) as **612** (102 and 510), and after its review fix plus `tools/check-fresco.mjs` as **621** (102 and 519), and after P6 item 2's `src/custom.js` and its prefs, session, shell and plan mutants as **666** (102 and 564), none surviving; the check total is due a re-count on a prebuilt tree — counting the two PNG tools, all four
+none (**1719 checks and 286 mutations** as of 2026-09-24 — mutations re-derived 2026-11-25, after P5, as **399** (102 from the `--list-mutants` loop and 297 from the grep loop), after P6 items 1-4 as **430** (102 and 328), after P6 item 5 as **461** (102 and 359), after P4.3's native encoder as **506** (102 and 404; the grep loop was 359 before this and 360 by this count, one more than the line above recorded), and after P5's out module (Share, Save and Copy in our own Kotlin) as **612** (102 and 510), and after its review fix plus `tools/check-fresco.mjs` as **621** (102 and 519), and after P6 item 2's `src/custom.js` and its prefs, session, shell and plan mutants as **666** (102 and 564), and after 1.0.7's own yes/no dialog (`src/confirm.js`) and longer warning notices as **672**, counted as mutants actually run rather than summed (the same count gave 665 just before, so the 666 above was one too many), none surviving; the check total is due a re-count on a prebuilt tree — counting the two PNG tools, all four
 config plugins, the update module, the share-in decision and the seven rule-checking gates). Eight of them
 are not pixel work at all: `recover.js` is the picker's self-repair policy,
 `plugins/withReleaseSigning.js` is the release-signing patch, `update.js`
@@ -415,7 +416,8 @@ cd spike && node src/mark.test.mjs       # 26 checks: the mark stays in the laun
 cd spike && node src/format.test.mjs     # 13 checks on P6's export format: extension, MIME, quality, and which outputs follow the choice (Copy never does)
 cd spike && node src/prefs.test.mjs      # 54 checks on the remembered style and the saved custom colours: validated one field at a time, a corrupt file is all defaults, never throws
 cd spike && node src/custom.test.mjs     # 71 checks on P6's custom colours: the saved row (newest first, four, no repeats), the hue/strength/shade mixer and its luma bound over a 37x11x21 grid, and the inverse the mixer opens on
-cd spike && node src/saved.test.mjs      # 19 checks on the Saved-to-Photos View URI rule and how long an actionable notice stays
+cd spike && node src/saved.test.mjs      # 21 checks on the Saved-to-Photos View URI rule and how long a notice stays (4s; 6s with a button or as a warning)
+cd spike && node src/confirm.test.mjs    # 28 checks on the yes/no question: which button is safe, what Back runs, the queue
 cd spike && node src/perf.test.mjs       # 54 checks on P4's decisions: export reuses the editor's picture and sample only when it is the same crop, the dev log is kept only when seen, the preview copy's size
 cd spike && node tools/check-imports.mjs # 125 imports + 7 self-checks on its own rule
 cd spike && node tools/check-dead.mjs    # 165 exports + 7 self-checks on its own rule
@@ -483,14 +485,14 @@ for t in src/pixels.test.mjs src/read.test.mjs src/recover.test.mjs \
          src/compose.test.mjs src/shell.test.mjs src/autocrop.test.mjs \
          src/sharein.test.mjs src/queue.test.mjs src/session.test.mjs src/layout.test.mjs \
          src/icons.test.mjs src/mark.test.mjs src/perf.test.mjs \
-         src/format.test.mjs src/prefs.test.mjs src/custom.test.mjs src/saved.test.mjs src/encoder.test.mjs src/out.test.mjs tools/chunks.test.mjs \
+         src/format.test.mjs src/prefs.test.mjs src/custom.test.mjs src/saved.test.mjs src/confirm.test.mjs src/encoder.test.mjs src/out.test.mjs tools/chunks.test.mjs \
          tools/png.test.mjs \
          tools/check-imports.mjs tools/check-dead.mjs tools/check-fresco.mjs; do
   node "$t" >/dev/null 2>&1 || echo "NOT GREEN: $t"   # as above
   for b in $(grep -o "BREAK [!=]== '[a-z_0-9]*'" "$t" | sed "s/.*'\\(.*\\)'/\\1/" | sort -u); do
     BREAK=$b node "$t" >/dev/null 2>&1; [ $? = 1 ] || echo "NOT RED: $t $b"
   done
-done                                     # silence is the pass; 666 mutations (2026-11-27, after P6 item 2's custom colours)
+done                                     # silence is the pass; 672 mutations (2026-11-28, counted as run, after 1.0.7's own yes/no dialog)
 ```
 
 Two things this loop had wrong, both of which hid mutations rather than reporting
