@@ -73,6 +73,16 @@ export function waitingLabel(queue) {
   return n === 1 ? COPY.waitingOne : fill(COPY.waitingMany, { count: n });
 }
 
+/**
+ * The words beside the count badge ("screenshots waiting"), or null when
+ * nothing waits. The count itself is queueCount, drawn in the badge.
+ */
+export function waitingNoun(queue) {
+  const n = queueCount(queue);
+  if (n <= 0) return null;
+  return n === 1 ? COPY.waitingNounOne : COPY.waitingNounMany;
+}
+
 /** "Skipped N that couldn't be opened", or null when nothing was skipped. */
 export function skippedNotice(n) {
   if (!Number.isInteger(n) || n <= 0) return null;

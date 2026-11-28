@@ -84,6 +84,10 @@ export const COPY = {
   // same ask as a fresh share. Chosen by waitingLabel in src/queue.js.
   waitingOne: '1 screenshot waiting',
   waitingMany: '{count} screenshots waiting',
+  // The same, drawn: the count goes in a small Signal badge and these words
+  // beside it. TalkBack still reads waitingOne / waitingMany, whole.
+  waitingNounOne: 'screenshot waiting',
+  waitingNounMany: 'screenshots waiting',
   // A multi-picture share where some could not be copied. The English reads
   // the same at 1 and at 3, so there is one sentence; skippedNotice in
   // src/queue.js leaves it out at zero.
