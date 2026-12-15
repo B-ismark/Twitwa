@@ -69,7 +69,8 @@ const LIVE = 'android/app/build.gradle';
 // 1.0.3, 1.0.4 and 1.0.5 (2026-09-23) and 1.0.6 (2026-09-24): the same two lines, edited by hand the same way.
 // 1.0.7 (2026-11-28): the same two lines, missed when app.json was bumped and
 // caught only by the first prebuild of 1.0.7, as the chain check going red.
-const FIXTURE_SHA256 = '7089e8a05ceff9f125718b0997248f2ddbcfcbd7ac5a031d60bbebca78ee8cf9';
+// 1.0.8 (2026-12-15): the same two lines, edited with app.json this time.
+const FIXTURE_SHA256 = '265d7f0aefaec6ea099f0c7490a50d0d1b65f3b527399a50be310f0002dff079';
 // sha256 of patch(fixture) -- the expected PATCHED output, recorded the same day
 // and equal to the generated android/app/build.gradle byte-for-byte.
 //
@@ -84,7 +85,7 @@ const FIXTURE_SHA256 = '7089e8a05ceff9f125718b0997248f2ddbcfcbd7ac5a031d60bbebca
 // It fails on every intentional change to the plugin, by design. Update it in
 // the same commit as the change, after reading the diff -- never to silence a
 // red run.
-const PATCHED_SHA256 = 'b92da017618443ab685e3fe67bc7a2e974392dba1d1e1a5d6e2dad6093899fe0';
+const PATCHED_SHA256 = '832a474be520ab943189aa99bde7af2cb5e311e239559b621bfef23845eb2e19';
 
 // --- the mutants -----------------------------------------------------------
 // Each is [find, replace] applied to the real plugin source. Keep them to the
