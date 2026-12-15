@@ -12,7 +12,7 @@
 //   share(path, mime)          open the system chooser for one card;
 //   copyImage(path)            put one PNG card on the clipboard;
 //   save(path, mime, name)     insert one card into MediaStore's images, in
-//                              DCIM, and answer its content URI;
+//                              Pictures/Twitwa, and answer its content URI;
 //   requestSavePermission()    ask for the one permission the save needs on
 //                              Android 9 and older, and on nothing newer.
 //
@@ -20,16 +20,20 @@
 // refuses anything whose canonical path is not inside it. The JS side checks
 // nothing about the path, and nothing here can be pointed at another file.
 //
-// WHERE A SAVE LANDS, because people's earlier saves must sit beside new ones.
-// expo-media-library's Asset.create(path) with no album inserts into
+// WHERE A SAVE LANDS: Pictures/Twitwa, an album of its own. Gallery apps show
+// a folder as an album, so cards sit together under "Twitwa" instead of mixed
+// in with the camera's photos. Up to 1.0.7 they went into the root of DCIM,
+// because that is where expo-media-library's Asset.create(path) with no album
+// put them and earlier saves had to sit beside new ones; from 1.0.8 the owner
+// chose the album (2026-12-15), and cards saved before stay where they are.
+// The route is still expo's: insert into
 // MediaStore.Images.Media.EXTERNAL_CONTENT_URI with DISPLAY_NAME = the file's
-// name, MIME_TYPE from the extension, RELATIVE_PATH = "DCIM/" (the root of
-// DCIM, no subfolder: RelativePath.create(mime) for an image) and IS_PENDING = 1
-// while the bytes are copied, then IS_PENDING = 0. On API 30 and up that is
-// its "modern" factory; below 30 its "legacy" one copies the file into
-// Environment.getExternalStoragePublicDirectory(DIRECTORY_DCIM) under a name
-// that does not clash (name_2, name_3 ...) and has MediaScannerConnection
-// report the row's URI. This does the same, with one change of threshold:
+// name, MIME_TYPE from the extension, RELATIVE_PATH = the album and
+// IS_PENDING = 1 while the bytes are copied, then IS_PENDING = 0. On API 30 and
+// up that was its "modern" factory; below 30 its "legacy" one copied the file
+// into a public directory under a name that does not clash (name_2, name_3 ...)
+// and had MediaScannerConnection report the row's URI. This does the same,
+// with two changes: the album above, and the threshold:
 //
 //   API 29 and up  -> the RELATIVE_PATH route. MediaStore.MediaColumns
 //                     .RELATIVE_PATH and IS_PENDING were added in 29, and an
@@ -39,7 +43,7 @@
 //                     plugin used to add is ignored here anyway). expo drew the
 //                     line at 30 and asked for WRITE_EXTERNAL_STORAGE on API 29
 //                     for nothing; src/out.js needsSavePermission is 29 too.
-//   API 24 to 28   -> write the file into public DCIM, which needs
+//   API 24 to 28   -> write the file into public Pictures/Twitwa, which needs
 //                     WRITE_EXTERNAL_STORAGE (declared in this module's
 //                     manifest with maxSdkVersion 28), then scan it.
 //
@@ -273,7 +277,7 @@ class OutModule : Module() {
     val pending = ContentValues().apply {
       put(MediaStore.MediaColumns.DISPLAY_NAME, name)
       put(MediaStore.MediaColumns.MIME_TYPE, mime)
-      put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DCIM}/")
+      put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/$ALBUM/")
       put(MediaStore.MediaColumns.IS_PENDING, 1)
     }
     val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, pending)
@@ -298,8 +302,10 @@ class OutModule : Module() {
       throw fail("permission", "WRITE_EXTERNAL_STORAGE is not granted")
     }
     @Suppress("DEPRECATION")
-    val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM)
-    dir.mkdirs()
+    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), ALBUM)
+    // mkdirs first: false when the folder is already there, or when something
+    // else made it a moment ago, and only then is isDirectory asked.
+    if (!dir.mkdirs() && !dir.isDirectory) throw fail("save-failed", "could not make the album folder")
     val dest = uniqueFileIn(dir, name)
     // Hidden while it is written, so the scanner never sees half a file.
     val part = File(dir, ".${dest.name}.part")
@@ -327,7 +333,7 @@ class OutModule : Module() {
     val ext = name.substringAfterLast('.', "")
     var n = 2
     while (file.exists()) {
-      if (n > MAX_SUFFIX) throw fail("save-failed", "no free file name in DCIM")
+      if (n > MAX_SUFFIX) throw fail("save-failed", "no free file name in the album")
       file = File(dir, "${stem}_$n.$ext")
       n++
     }
@@ -395,6 +401,9 @@ class OutModule : Module() {
     // with no permission. Must match LEGACY_BELOW_API in src/out.js, and the
     // manifest's maxSdkVersion is this minus one.
     private const val LEGACY_BELOW_API = 29
+    // The folder under Pictures every card is saved into, and so the album's
+    // name in the gallery. Capitalised as the app is: people read it there.
+    private const val ALBUM = "Twitwa"
     // The types src/format.js can produce, each with the extension it must
     // wear: MediaStore takes the gallery's type from the name.
     private val MIMES = mapOf("image/png" to ".png", "image/jpeg" to ".jpg")

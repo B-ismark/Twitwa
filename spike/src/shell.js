@@ -338,7 +338,7 @@ export const BUSY_ABANDON_MS = 15000;
  * Is the export that started at generation `started` still the one the editor
  * is waiting for? Abandoning bumps the generation, so whatever lands afterwards
  * is told apart from the next export and ignored: it must not clear `busy` for
- * a newer one, put "Saved to Photos" on the screen, or mark a card kept.
+ * a newer one, put "Saved to the Twitwa album" on the screen, or mark a card kept.
  */
 export function exportCurrent(started, current) {
   return started === current;
@@ -349,7 +349,7 @@ export function exportCurrent(started, current) {
  *
  *   'close-dev' | 'close-menu'    whatever is floating over the editor
  *   'wait'                         a card is being made; leaving now would land
- *                                  its "Saved to Photos" on the empty screen
+ *                                  its "Saved" notice on the empty screen
  *   'abandon'                      ...but it has been 15s: stop waiting for it
  *   'ask-tool'                     Crop is open and was moved: confirm, then Cancel
  *   'cancel-tool'                  Crop is open and unchanged: Cancel

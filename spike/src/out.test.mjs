@@ -200,8 +200,11 @@ console.log('\nthe contract with the Kotlin, the manifest and the app');
   if (BREAK === 'kt_non_canonical') kt = kt.replace('raw.canonicalFile', 'raw.absoluteFile');
   if (BREAK === 'kt_no_pending') kt = kt.replace('put(MediaStore.MediaColumns.IS_PENDING, 1)', '');
   if (BREAK === 'kt_pending_never_cleared') kt = kt.replace('put(MediaStore.MediaColumns.IS_PENDING, 0)', '');
-  if (BREAK === 'kt_pictures_folder') kt = kt.replace('Environment.DIRECTORY_DCIM}/"', 'Environment.DIRECTORY_PICTURES}/"');
-  if (BREAK === 'kt_legacy_not_dcim') kt = kt.replace('getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM)', 'getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)');
+  if (BREAK === 'kt_dcim_root') kt = kt.replace('Environment.DIRECTORY_PICTURES}/$ALBUM/"', 'Environment.DIRECTORY_DCIM}/"');
+  if (BREAK === 'kt_no_album') kt = kt.replace('Environment.DIRECTORY_PICTURES}/$ALBUM/"', 'Environment.DIRECTORY_PICTURES}/"');
+  if (BREAK === 'kt_legacy_not_album') kt = kt.replace('File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), ALBUM)', 'Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM)');
+  if (BREAK === 'kt_album_renamed') kt = kt.replace('ALBUM = "Twitwa"', 'ALBUM = "twitwa"');
+  if (BREAK === 'kt_album_unchecked') kt = kt.replace('if (!dir.mkdirs() && !dir.isDirectory) throw', 'dir.mkdirs(); if (false) throw');
   if (BREAK === 'kt_not_images') kt = kt.replace('resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI', 'resolver.insert(MediaStore.Files.getContentUri("external")');
   if (BREAK === 'kt_no_row_cleanup') kt = kt.replace('resolver.delete(uri, null, null)', 'resolver.query(uri, null, null, null, null)');
   if (BREAK === 'kt_no_file_cleanup') kt = kt.replace('part.delete()\n      dest.delete()\n      throw e', 'throw e');
@@ -355,7 +358,14 @@ console.log('\nthe contract with the Kotlin, the manifest and the app');
 
   console.log('\n  where a save lands, and that it cleans up');
   check('into the images collection', /MediaStore\.Images\.Media\.EXTERNAL_CONTENT_URI/.test(kt));
-  check('in the root of DCIM, as expo-media-library did', /RELATIVE_PATH, "\$\{Environment\.DIRECTORY_DCIM\}\/"/.test(kt) && /getExternalStoragePublicDirectory\(Environment\.DIRECTORY_DCIM\)/.test(kt));
+  check('in an album of its own, Pictures/Twitwa, on both routes',
+    /ALBUM = "Twitwa"/.test(kt)
+    && /RELATIVE_PATH, "\$\{Environment\.DIRECTORY_PICTURES\}\/\$ALBUM\/"/.test(kt)
+    && /File\(Environment\.getExternalStoragePublicDirectory\(Environment\.DIRECTORY_PICTURES\), ALBUM\)/.test(kt));
+  check('nothing is saved into DCIM any more', !/DIRECTORY_DCIM/.test(kt));
+  check('the legacy route fails plainly if it cannot make the album folder', /if \(!dir\.mkdirs\(\) && !dir\.isDirectory\) throw fail\("save-failed"/.test(kt));
+  const album = (kt.match(/ALBUM = "([^"]+)"/) || [])[1];
+  check('the Saved notice names the album the Kotlin saves into', Boolean(album) && COPY.saved.includes(`${album} album`), album);
   check('pending while written, then published', /IS_PENDING, 1\)/.test(kt) && /IS_PENDING, 0\)/.test(kt));
   check('a failed insert leaves no row', /resolver\.delete\(uri, null, null\)/.test(kt));
   check('a failed legacy write leaves no file', /part\.delete\(\)\s*dest\.delete\(\)\s*throw e/.test(kt));
