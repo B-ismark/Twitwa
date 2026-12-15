@@ -5,7 +5,7 @@
 // but a phone; src/out-io.js is its optional JS face.
 //
 // WHY THE PERMISSION LINE IS 29. Saving to Photos needs WRITE_EXTERNAL_STORAGE
-// only where the app has to write into the public DCIM folder itself, which is
+// only where the app has to write into public Pictures/Twitwa itself, which is
 // Android 9 and older (API 28 and below). From API 29 an app inserts its OWN
 // image into MediaStore, with RELATIVE_PATH and IS_PENDING, and needs nothing;
 // the Kotlin takes that route from 29 and its manifest declares the permission

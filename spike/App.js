@@ -344,8 +344,8 @@ function Editor() {
 
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
-  // An outcome to confirm, such as "Saved to Photos". Separate from `problem`
-  // because it clears itself: a confirmation that stays up reads as the
+  // An outcome to confirm, such as "Saved to the Twitwa album". Separate from
+  // `problem` because it clears itself: a confirmation that stays up reads as the
   // caption being stuck, and one that has to be dismissed is a second action
   // for a thing that already happened.
   const [notice, setNotice] = useState(null);
@@ -1428,7 +1428,8 @@ function Editor() {
   }, [emit, showNotice]);
 
   /**
-   * Save the card to Photos, which on Android means a MediaStore row in DCIM.
+   * Save the card to Photos, which on Android means a MediaStore row in the
+   * Twitwa album (Pictures/Twitwa).
    *
    * WHY IT ASKS FOR NOTHING ON ANDROID 10 AND LATER. From API 29 an app may
    * insert its own image into MediaStore with no permission at all, and the
@@ -2307,13 +2308,13 @@ function Editor() {
           style={[styles.captionWrap, styles.captionGrow]}
           accessible={caption !== ''}
         >
-          {/* A live region, so TalkBack reads "Saved to Photos" and every problem
-              aloud. On Android 13 and later that caption is Save's only
+          {/* A live region, so TalkBack reads "Saved to the Twitwa album" and
+              every problem aloud. On Android 13 and later that caption is Save's only
               confirmation, and before this nothing announced it. Only for those
               two: the crop hint also lives here, and a live region would read it
               out every time Crop opens. */}
-          {/* A notice ("Saved to Photos", "Skipped 2 that couldn't be opened")
-              is drawn as a pill on Surface in the text colour, not as the grey
+          {/* A notice ("Saved to the Twitwa album", "Skipped 2 that couldn't be
+              opened") is drawn as a pill on Surface in the text colour, not as the grey
               caption the crop hint uses. As grey text it was easy to miss, the
               owner's finding on the 1.0.7 device pass, and it is the only
               thing that says a share lost a picture. The pill sits inside the
@@ -2398,7 +2399,7 @@ function Editor() {
             <Action label={COPY.saveShort} icon="save" palette={palette} disabled={busy} onPress={save} />
             {/* Disabled while busy, as Share is. Open during an export, the menu
                 lacked Copy with no reason given, and leaving the card from it
-                let "Saved to Photos" land on the empty screen. */}
+                let "Saved to the Twitwa album" land on the empty screen. */}
             <Action label={COPY.more} icon="more" iconOnly palette={palette} selected={menu} disabled={busy} onPress={() => setMenu((v) => !v)} />
           </View>
         </>

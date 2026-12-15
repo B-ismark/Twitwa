@@ -33,8 +33,8 @@ export const COPY = {
   share: 'Share',
   // Save, on the main bar beside Share. It was "Save to Photos" in the More
   // menu; that label wrapped to two lines on the bar on a 1440-wide Pixel
-  // (2026-09-23), and More no longer holds it. The toast still says "Saved to
-  // Photos", so the verb survives the flow.
+  // (2026-09-23), and More no longer holds it. The toast says "Saved", so the
+  // verb survives the flow.
   saveShort: 'Save',
   copyImage: 'Copy image',
   // A switch row in More. Share and Save follow it; Copy is always PNG.
@@ -159,7 +159,9 @@ export const COPY = {
   sharedFailed: 'The shared picture could not be opened. Choose it here instead.',
   sharedNotImage: 'Twitwa can only make a card from a picture.',
   sharedTooBig: 'That picture is too large to open.',
-  saved: 'Saved to Photos',
+  // Says where: cards go into their own album, not in with the camera's
+  // photos (from 1.0.8), and this is the one moment a person can learn that.
+  saved: 'Saved to the Twitwa album',
   // The button on that notice: opens the card in the gallery.
   viewSaved: 'View',
   viewFailed: 'The card could not be opened. Find it in your gallery.',

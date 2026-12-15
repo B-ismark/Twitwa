@@ -132,7 +132,7 @@ Started: `spike/`. An Expo SDK 57 project holding the Phase 0 spike.
 | `modules/twitwa-updater/` | Native module of our own. Kotlin: downloads the release APK into `cache/update/`, checks its sha256 against the manifest, checks it again, and opens Android's installer through a FileProvider. Adds `REQUEST_INSTALL_PACKAGES` |
 | `src/out.js` | What the native out module's answers mean: when Save has to ask for a permission (Android 9 and older only), what a failed Share, Save or Copy says and how it is logged, and which URI View opens. Pure |
 | `src/out-io.js` | The JS face of `modules/twitwa-out`. Optional, so a build without the module fails Share, Save and Copy with their ordinary sentence rather than crashing |
-| `modules/twitwa-out/` | Native module of our own, replacing `expo-sharing`, `expo-media-library` and `expo-clipboard`. Kotlin: opens the system chooser for a card, copies a card onto the clipboard under a unique name, inserts it into MediaStore in `DCIM/`, and asks for `WRITE_EXTERNAL_STORAGE` on Android 9 and older only. Its own FileProvider exposes only `cache/cards/` and `cache/clipboard/`. **Uncompiled and unrun on a device**; see `release/checklist-1.0.7.md` |
+| `modules/twitwa-out/` | Native module of our own, replacing `expo-sharing`, `expo-media-library` and `expo-clipboard`. Kotlin: opens the system chooser for a card, copies a card onto the clipboard under a unique name, inserts it into MediaStore in `Pictures/Twitwa/` (its own album in the gallery; `DCIM/` up to 1.0.7), and asks for `WRITE_EXTERNAL_STORAGE` on Android 9 and older only. Its own FileProvider exposes only `cache/cards/` and `cache/clipboard/`. **Uncompiled and unrun on a device**; see `release/checklist-1.0.7.md` |
 | `src/read.js` | One clamped sub-rect read, shared by the pipeline and the measurement harness. Was two copies returning the same values under different field names — `{width, height}` in one, `{w, h}` in the other. Pure: the colour constants arrive as an argument, so it loads in node and has a test |
 | `src/skia.js` | The one `RGBA` colour shape and the one two-argument `readRect`. Both were written privately in `pipeline.js` AND `measure.js`, and App.js had neither — which is exactly why it called the three-argument `readSubRect` with two and crashed every import for a day. A function that binds the colour cannot be called without it |
 | `src/pipeline.js` | The whole pipeline as one `renderCard()` call. **Run on device four times**, most recently 2026-09-18 after the `readRect` merge, and byte-identical again: `sha256 f9fbb1b4…`, 584991 bytes |
@@ -409,7 +409,7 @@ cd spike && node src/autocrop.test.mjs   # 84 checks on the crop the editor open
 cd spike && node src/update.test.mjs     # 142 checks on the update check, Later, its URL allowlist, and its contract with the Kotlin
 cd spike && node src/sharein.test.mjs    # 98 checks on what a received share means, the queue plans, and its contract with the Kotlin
 cd spike && node src/encoder.test.mjs    # 71 checks on which encoder writes the card, the PNG chunk reader, and the contract with the pixels Kotlin
-cd spike && node src/out.test.mjs        # 117 checks on when Save asks for a permission, what a failed Share/Save/Copy says, and the contract with the out Kotlin, its manifest and App.js
+cd spike && node src/out.test.mjs        # 121 checks on when Save asks for a permission, what a failed Share/Save/Copy says, and the contract with the out Kotlin, its manifest and App.js
 cd spike && node src/queue.test.mjs      # 42 checks on the multi-image queue: cap, order, the keep list, the waiting pill's sentence, words and count, and skipped wording
 cd spike && node src/icons.test.mjs      # 101 checks: every icon the app names exists, every path parses, icon-only controls keep 44dp
 cd spike && node src/mark.test.mjs       # 26 checks: the mark stays in the launcher's safe circle, and art.mjs draws from it
@@ -492,7 +492,7 @@ for t in src/pixels.test.mjs src/read.test.mjs src/recover.test.mjs \
   for b in $(grep -o "BREAK [!=]== '[a-z_0-9]*'" "$t" | sed "s/.*'\\(.*\\)'/\\1/" | sort -u); do
     BREAK=$b node "$t" >/dev/null 2>&1; [ $? = 1 ] || echo "NOT RED: $t $b"
   done
-done                                     # silence is the pass; 674 mutations (2026-11-28, counted as run, after the waiting pill moved into context)
+done                                     # silence is the pass; 677 mutations (2026-12-15, counted as run, after saves moved into the Twitwa album)
 ```
 
 Two things this loop had wrong, both of which hid mutations rather than reporting

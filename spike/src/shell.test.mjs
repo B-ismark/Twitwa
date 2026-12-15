@@ -194,7 +194,7 @@ if (BREAK === 'saved_any_uri') {
   };
 } else if (BREAK === 'abandon_at_once') {
   // No wait at all, so Back during a normal two-second export abandons it and
-  // its "Saved to Photos" is thrown away.
+  // its "Saved" notice is thrown away.
   F.backAction = (state, o = {}) => real.backAction(state, { ...o, busyMs: o.busy ? Infinity : o.busyMs });
 } else if (BREAK === 'abandon_early') {
   // The threshold moved: 14s early.
