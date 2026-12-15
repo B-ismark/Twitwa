@@ -612,8 +612,18 @@ export function rowInkProfileNaive(buf, rowBytes, width, height, rows, step = 2)
  *
  * Returns `detected: false` with a reason when there is no such boundary — that
  * is an outcome, reported as one, not a silent zero that reads as "row 0".
+ *
+ * THE SOFT EDGE. Glyphs are antialiased, so the clock's last row or two fade
+ * out under `flat` without reaching zero. Cutting at the first row under
+ * `flat` left those rows on the card: a faint grey dash at its top, in the
+ * exported image (owner, 1.0.8 device pass; a Pixel 6 Pro screenshot scored
+ * 0.0458, 0.0083, 0.0014, then 0 from the clock's bottom down). So the cut moves
+ * on past rows that still hold ANY ink, by at most `softEdge`: far enough for
+ * an antialiased edge, and no further on a background whose noise never scores
+ * zero. Rows inside a flat run are background by definition, so going too far
+ * costs a few rows of it and nothing else.
  */
-export function detectStatusBar(profile, { flat = 0.01, run = 8, minRow = 8 } = {}) {
+export function detectStatusBar(profile, { flat = 0.01, run = 8, minRow = 8, softEdge = 4 } = {}) {
   let inkAt = -1;
   for (let y = 0; y < profile.length; y++) {
     if (profile[y] > flat) { inkAt = y; break; }
@@ -628,7 +638,10 @@ export function detectStatusBar(profile, { flat = 0.01, run = 8, minRow = 8 } = 
     const start = y;
     while (y < profile.length && profile[y] <= flat) y++;
     if (y - start >= run && start >= minRow) {
-      return { cut: start, detected: true, inkAt };
+      let cut = start;
+      const limit = Math.min(start + softEdge, y);
+      while (cut < limit && profile[cut] > 0) cut++;
+      return { cut, detected: true, inkAt };
     }
   }
   return { cut: 0, detected: false, inkAt, reason: 'no flat run after the status bar content' };

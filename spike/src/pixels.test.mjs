@@ -126,6 +126,14 @@ if (BREAK === 'ring_flat') {
     }
     return { cut: 0, detected: false };
   };
+} else if (BREAK === 'sb_hard_edge') {
+  // The cut stops at the first row under `flat`, as it did up to 1.0.8: the
+  // clock's antialiased bottom rows stay on the card.
+  F.detectStatusBar = (p, o = {}) => real.detectStatusBar(p, { ...o, softEdge: 0 });
+} else if (BREAK === 'sb_edge_unbounded') {
+  // The soft edge has no limit, so a background whose noise never scores zero
+  // walks the cut down the whole flat run.
+  F.detectStatusBar = (p, o = {}) => real.detectStatusBar(p, { ...o, softEdge: Infinity });
 } else if (BREAK === 'delta') {
   F.maxChannelDelta = (...a) => ({ ...real.maxChannelDelta(...a), max: 0 });
 } else if (BREAK === 'bg_mean') {
@@ -455,6 +463,26 @@ console.log('detectStatusBar with realistic padding above the clock');
   check('detects a cut', r.detected === true, JSON.stringify(r));
   check('cut is below the glyphs, not above them', r.cut >= 46 && r.cut <= 52, r.cut);
   check('cut is not in the leading padding', r.cut > 25, r.cut);
+}
+
+console.log('detectStatusBar past the glyphs\' antialiased bottom edge');
+{
+  // The Pixel 6 Pro profile from the 1.0.8 device pass, rows 84 to 96: the
+  // clock, its two fading rows under `flat`, then nothing. Padding above it so
+  // the run starts where a real status bar's does.
+  const p = new Float32Array(140);
+  const clock = [0.1056, 0.0944, 0.0819, 0.0722, 0.0458, 0.0083, 0.0014];
+  for (let i = 0; i < clock.length; i++) p[60 + 24 + i] = clock[i];
+  for (let y = 56; y < 84; y++) p[y] = 0.2;
+  const r = F.detectStatusBar(p);
+  check('cuts below the fading rows, where the profile reaches zero', r.detected === true && r.cut === 91, JSON.stringify(r));
+
+  // A background with noise everywhere under `flat`: the cut moves at most
+  // four rows into the gap, not down it.
+  const noisy = new Float32Array(140).fill(0.002);
+  for (let y = 20; y < 40; y++) noisy[y] = 0.2;
+  const n = F.detectStatusBar(noisy);
+  check('on a noisy background the soft edge stops after four rows', n.detected === true && n.cut === 44, JSON.stringify(n));
 }
 
 console.log('detectStatusBar when there is no flat gap');
