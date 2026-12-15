@@ -43,6 +43,12 @@ few kilobytes of 1.0.7's 16,349,881 bytes. Record the size in the README.
 - [ ] On a card with pictures waiting: an outlined pill with a count badge sits in the caption row; tapping it opens the next one.
 - [ ] TalkBack reads the pill as "2 screenshots waiting".
 
+**From the device pass (PR #21)**
+- [ ] The welcome panel is centred on a wide phone.
+- [ ] A card from a screenshot taken on this phone has no grey dash at its top (the crop log says row 91, not 89, on a Pixel 6 Pro).
+- [ ] More: the three labels start in one column.
+- [ ] Style: Done in Signal, Reset in grey; Match/Paper/Ink, the tones and the custom row in the same columns.
+
 **Nothing else moved**
 - [ ] Share and Copy still work; `adb logcat` shows no `FATAL`, `AndroidRuntime`, `TwitwaOut` or `ERR_OUT_*` errors.
 
@@ -58,9 +64,9 @@ gh release create v1.0.8 /path/to/twitwa-1.0.8.apk \
 ## 4. Only now, `latest.json`
 
 Set `versionCode` 9, `versionName` "1.0.8", the v1.0.8 URL and the APK's
-`sha256`. For `notes`, use this text (284 characters; the reader's limit is 500):
+`sha256`. For `notes`, use this text (363 characters; the reader's limit is 500):
 
-> Saved cards now go into their own Twitwa album instead of in with your camera photos, and the notice after Save tells you where. Screenshots waiting their turn sit quietly beside the card instead of competing with Choose screenshot. Needs a 64-bit phone. Installs over 1.0.1 to 1.0.7.
+> Saved cards now go into their own Twitwa album instead of in with your camera photos, and the notice after Save tells you where. Screenshots waiting their turn sit quietly beside the card. No more faint line from the clock at the top of a card, a tidier Style sheet, and a centred welcome screen on wide phones. Needs a 64-bit phone. Installs over 1.0.1 to 1.0.7.
 
 Then run `cd spike && node tools/check-release-manifest.mjs`, commit, and
 follow README steps 6 and 7: verify the published asset, then watch the update
