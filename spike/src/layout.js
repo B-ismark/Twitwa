@@ -28,7 +28,7 @@ export const CAPTION_LINE = 18;
 
 /**
  * The caption slot's height: room for its two lines at the person's font size,
- * and never under a touch target, because the "1 waiting" chip lives in the
+ * and never under a touch target, because the notice's View chip lives in the
  * same row and must stay tappable.
  *
  * `fontScale` is in the sum because Android scales a line height with the text.
