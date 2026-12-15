@@ -2,7 +2,7 @@
   "expo": {
     "name": "Twitwa",
     "slug": "twitwa",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -16,7 +16,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "package": "dev.bismark.twitwa",
-      "versionCode": 8,
+      "versionCode": 9,
       "intentFilters": [
         {
           "action": "SEND",
