@@ -158,3 +158,34 @@ export function liftForSheet({ stageH, cardTop, cardH, sheetH, gap = SPACE.md })
   return { scale, ty: target - (cy + (centre - cy) * scale) };
 }
 export const LIFT_MIN_SCALE = 0.35;
+
+/**
+ * How many columns the Style sheet's colour rows share.
+ *
+ * All three rows (Match/Paper/Ink, the six tones, Add and your own colours)
+ * are laid out in the SAME columns, so a disc always sits under the one above
+ * it. The first fix gave the short rows six fixed columns and let the tones
+ * wrap by themselves; on a 412dp phone the tones wrapped five and one, and the
+ * rows above and below them drifted 15 to 30dp out of line (review, 1.0.8).
+ * So the count is worked out once, from the width the rows really have, and
+ * every row wraps at it.
+ *
+ * A column is never narrower than a swatch (a 48dp target and its margin) or
+ * than the widest tone name at this font scale, so a label never overflows
+ * its column. Six at most: there are six tones. Five fit inside a 360dp
+ * phone's sheet at the normal font size, which is what keeps Add and four
+ * colours on one line there.
+ *
+ * @param width     the rows' width in dp, 0 before the first layout
+ * @param fontScale the system font scale
+ */
+export function swatchColumns(width, fontScale = 1) {
+  if (!(width > 0)) return SWATCH_COLUMNS;
+  const min = Math.max(TOUCH + SPACE.md, Math.ceil(SWATCH_LABEL * (fontScale > 0 ? fontScale : 1)));
+  return Math.max(1, Math.min(SWATCH_COLUMNS, Math.floor(width / min)));
+}
+
+/** The tones' count: the most columns a colour row ever has. */
+export const SWATCH_COLUMNS = 6;
+/** dp the widest tone name ("Midnight") needs at font scale 1: 43 measured on a Pixel 6 Pro, plus room. */
+export const SWATCH_LABEL = 48;

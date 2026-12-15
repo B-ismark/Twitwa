@@ -175,6 +175,7 @@ import {
   overlayTop,
   statusBarStyle,
   stepPadding,
+  swatchColumns,
   topPad,
 } from './src/layout';
 import DevPanel from './src/DevPanel';
@@ -2005,6 +2006,10 @@ function Editor() {
     midnight: COPY.midnightFrame,
   };
 
+  // Copy is the More menu's one row with an icon, and only there with a card
+  // that is not busy; the other rows line up with it only while it is there.
+  const menuIcons = Boolean(src && ed && !busy);
+
   return (
     <GestureHandlerRootView
       style={[styles.root, { backgroundColor: palette.background, paddingTop: topPad(insets.top) }]}
@@ -2271,12 +2276,13 @@ function Editor() {
           {/* Save is on the bar and no longer here. Developer tools is not
               here either: it is for us, not for the people Twitwa is handed
               to, and the long press on the caption is its way in. */}
-          {src && ed && !busy ? (
+          {menuIcons ? (
             <MenuItem label={COPY.copyImage} icon="copy" palette={palette} onPress={copyImage} />
           ) : null}
           {/* A switch, not a button: it stays open to show its new state. */}
           <MenuItem
             label={COPY.saveAsJpeg}
+            indent={menuIcons}
             palette={palette}
             role="switch"
             checked={format === 'jpeg'}
@@ -2287,7 +2293,7 @@ function Editor() {
               remember({ format: next });
             }}
           />
-          <MenuItem label={COPY.newShot} palette={palette} onPress={newShot} />
+          <MenuItem label={COPY.newShot} indent={menuIcons} palette={palette} onPress={newShot} />
         </View>
         </>
       ) : null}
@@ -2914,6 +2920,12 @@ function StyleStrip({ ed, setEd, onRemember, palette, stops, stopLabel, frameLab
   // below.
   const [mixer, setMixer] = useState(null);
   const mixRef = useRef(null);
+  // The colour rows' width, for the one column count they share.
+  const { fontScale } = useWindowDimensions();
+  const [gridW, setGridW] = useState(0);
+  // Rounded DOWN to a thousandth of a percent: six exact sixths can sum a
+  // hair over 100% in floating point, and the sixth would wrap.
+  const slot = { width: `${Math.floor(100000 / swatchColumns(gridW, fontScale)) / 1000}%`, alignItems: 'center' };
   const openMixer = (m) => { mixRef.current = m; setMixer(m); };
   // The card's colour for a mix, previewed behind the sheet. Not remembered:
   // only Add commits a colour.
@@ -3011,10 +3023,23 @@ function StyleStrip({ ed, setEd, onRemember, palette, stops, stopLabel, frameLab
     >
       {/* Reset to a new card's style, and a way out that is not "tap Style
           again". They share the Padding label's row: a row of their own makes
-          the sheet 48dp taller, and it floats over the card it is editing. */}
+          the sheet 48dp taller, and it floats over the card it is editing.
+          Both are words, not chips, and Done is the stronger: in Signal, with
+          Reset in the labels' grey. As an outlined chip Reset looked like one
+          more padding choice and outweighed Done, the way out (owner, 1.0.8
+          device pass; one primary per screen, secondary controls quiet). */}
       <View style={styles.stripHead}>
         <Text style={[styles.stripLabel, styles.stripHeadLabel, { color: palette.graphite }]}>{COPY.padding}</Text>
-        <Chip label={COPY.reset} palette={palette} on={false} toggle={false} disabled={!resettable} onPress={resetStyle} />
+        <Pressable
+          onPress={resetStyle}
+          disabled={!resettable}
+          accessibilityRole="button"
+          accessibilityLabel={COPY.reset}
+          accessibilityState={{ disabled: !resettable }}
+          style={[styles.textButton, !resettable && styles.textButtonOff]}
+        >
+          <Text style={[styles.chipText, { color: palette.graphite }]}>{COPY.reset}</Text>
+        </Pressable>
         <Pressable
           onPress={onDone}
           accessibilityRole="button"
@@ -3083,30 +3108,36 @@ function StyleStrip({ ed, setEd, onRemember, palette, stops, stopLabel, frameLab
       ) : (
         <>
           <Text style={[styles.stripLabel, { color: palette.graphite }]}>{COPY.background}</Text>
-          {/* Match, Paper, Ink, then the six tones on a row of their own. The
-              tones wrap rather than shrink: at a large font scale a name like
-              Midnight outgrows its share, and a swatch under 48dp is not a target. */}
-          <View style={styles.swatches}>
-            {BASIC_BACKGROUNDS.map(swatch)}
+          {/* Match, Paper, Ink, then the six tones, then Add and your own
+              colours, all in the same columns (swatchColumns in src/layout.js),
+              so every disc sits under the one above it at any width. They were
+              packed at three different spacings, and on a 484dp Pixel the rows
+              did not line up (owner, 1.0.8 device pass). A row wraps rather
+              than shrinks: at a large font a name like Midnight needs a wider
+              column, and a swatch under 48dp is not a target. */}
+          <View style={styles.swatchGrid} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
+            {BASIC_BACKGROUNDS.map((b) => <View key={b} style={slot}>{swatch(b)}</View>)}
           </View>
-          <View style={styles.swatchesTones}>
-            {TONE_BACKGROUNDS.map(swatch)}
+          <View style={styles.swatchGrid}>
+            {TONE_BACKGROUNDS.map((b) => <View key={b} style={slot}>{swatch(b)}</View>)}
           </View>
-          {/* The colours made with Add, newest first. One row, no wrap, and no
-              captions: Add plus four 48dp targets and their gaps is 272dp of
-              the 312dp inside the sheet at 360dp wide. */}
-          <View style={styles.swatchesCustom}>
-            <Swatch
-              a11yLabel={COPY.addColour}
-              icon="plus"
-              palette={palette}
-              compact
-              onPress={() => {
-                const hex = fillColour || swatchFills[ed.background] || swatchFills.match;
-                openMixer({ mix: mixFromHex(hex), before: ed.background, hex: null });
-              }}
-            />
-            {customRow.map(own)}
+          {/* The colours made with Add, newest first, with no captions. Add
+              and four colours are five columns, which fit one line from a
+              360dp phone at the normal font size. */}
+          <View style={styles.swatchGrid}>
+            <View style={slot}>
+              <Swatch
+                a11yLabel={COPY.addColour}
+                icon="plus"
+                palette={palette}
+                compact
+                onPress={() => {
+                  const hex = fillColour || swatchFills[ed.background] || swatchFills.match;
+                  openMixer({ mix: mixFromHex(hex), before: ed.background, hex: null });
+                }}
+              />
+            </View>
+            {customRow.map((hex) => <View key={hex} style={slot}>{own(hex)}</View>)}
           </View>
         </>
       )}
@@ -3293,7 +3324,7 @@ function Waiting({ queue, palette, onPress }) {
 
 /** A small selectable label. On state is shown by fill AND border, not colour alone. */
 // `toggle` false is for a chip that is an action, not a choice, such as the
-// Style sheet's Reset: TalkBack must not read it as "selected".
+// notice's View: TalkBack must not read it as "selected".
 function Chip({ label, on, onPress, palette, disabled = false, toggle = true }) {
   return (
     <Pressable
@@ -3317,7 +3348,7 @@ function Chip({ label, on, onPress, palette, disabled = false, toggle = true }) 
 }
 
 /** One row of the overflow. */
-function MenuItem({ label, icon, onPress, palette, role = 'button', checked, stateLabel }) {
+function MenuItem({ label, icon, onPress, palette, role = 'button', checked, stateLabel, indent = false }) {
   const isSwitch = role === 'switch';
   return (
     <Pressable
@@ -3327,7 +3358,11 @@ function MenuItem({ label, icon, onPress, palette, role = 'button', checked, sta
       accessibilityState={isSwitch ? { checked: Boolean(checked) } : undefined}
       style={styles.menuItem}
     >
-      {icon ? <Icon name={icon} color={palette.text} /> : null}
+      {/* `indent`: a row with no icon keeps the icon's room when another row
+          has one, so every label starts in one column. Without it "Copy image"
+          began an icon further in than the rows below it (owner, 1.0.8 device
+          pass). With no icon in the menu at all, nothing is indented. */}
+      {icon ? <Icon name={icon} color={palette.text} /> : indent ? <View style={styles.menuIconSlot} /> : null}
       <Text style={[styles.menuText, styles.menuGrow, { color: palette.text }]}>{label}</Text>
       {/* The state in words as well as to TalkBack: a switch with no visible
           state is a button nobody can read. */}
@@ -3476,9 +3511,13 @@ const styles = StyleSheet.create({
   wordmark: { ...TYPE.wordmark, marginTop: SPACE.md },
   // The welcome panel: a dashed edge, no fill, so it reads as a place rather
   // than a second button (see the empty state). No fixed height: a larger font
-  // only makes it taller.
+  // only makes it taller. Full width up to 360, centred by `empty`. It was
+  // `alignSelf: 'stretch'`, which Yoga clamps to maxWidth at the START edge,
+  // so on a stage wider than 360 plus padding (a Pixel 6 Pro at 484dp) the
+  // panel sat flush left (owner, 1.0.8 device pass). The dialog card is sized
+  // the same way.
   panel: {
-    alignSelf: 'stretch',
+    width: '100%',
     maxWidth: 360,
     alignItems: 'center',
     justifyContent: 'center',
@@ -3655,8 +3694,10 @@ const styles = StyleSheet.create({
 
   // A text button: no fill, no border, only the touch target around the word.
   textButton: { minHeight: TOUCH, minWidth: TOUCH, justifyContent: 'center', alignItems: 'center', paddingHorizontal: SPACE.sm },
-  swatches: { flexDirection: 'row', gap: SPACE.lg, marginTop: SPACE.xs },
-  swatchesTones: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: SPACE.xs, marginTop: SPACE.xs },
+  textButtonOff: { opacity: 0.4 },
+  // A colour row: columns of one width (`slot`, inline, from swatchColumns),
+  // wrapping at the same count in every row so the columns line up.
+  swatchGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: SPACE.xs },
   swatch: { minHeight: TOUCH, minWidth: TOUCH + SPACE.md, alignItems: 'center' },
   swatchRing: {
     width: 44,
@@ -3669,7 +3710,6 @@ const styles = StyleSheet.create({
   swatchDisc: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   // The custom row's discs have no caption, so they are the 48dp target alone.
   swatchCompact: { minWidth: TOUCH, justifyContent: 'center' },
-  swatchesCustom: { flexDirection: 'row', gap: SPACE.sm, marginTop: SPACE.xs },
   // The mixer's rows: the word, then the track, each 48dp tall.
   mixRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
   mixLabel: { ...TYPE.caption, minWidth: 72 },
@@ -3701,6 +3741,7 @@ const styles = StyleSheet.create({
   },
   menuText: { ...TYPE.body },
   menuGrow: { flex: 1 },
+  menuIconSlot: { width: ICON_SIZE },
 
   tools: { flexDirection: 'row', gap: SPACE.sm, paddingHorizontal: SPACE.md, paddingBottom: SPACE.sm },
   // paddingBottom is inline (`bottomPad`): the navigation bar's height.

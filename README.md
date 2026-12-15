@@ -153,7 +153,7 @@ Started: `spike/`. An Expo SDK 57 project holding the Phase 0 spike.
 | `tools/check-imports.mjs` | Verifies named imports between our own modules exist; `expo export` resolves modules but not named exports. Prints whether each module was loaded or source-parsed, because the Skia-importing ones cannot be loaded in node |
 | `tools/check-dead.mjs` | Finds exported names nothing outside their own module refers to. Comments are stripped first, because this repo's comments name functions constantly and a dead export otherwise stays alive by being discussed |
 | `tools/check-copy.mjs` | Fails when the app's words break the copy voice, or when a view writes its own words instead of taking them from `src/copy.js`. Reads the values by importing the module, not by grepping its source |
-| `tools/check-style-members.mjs` | Fails on a `StyleSheet.<member>` the installed React Native does not define. The member list is read out of React Native's own source, so it cannot drift on an upgrade. Exists because `StyleSheet.absoluteFillObject` was removed in 0.86 and spreading a missing property is silent: two styles lost their positioning with no warning and no failing test |
+| `tools/check-style-members.mjs` | Fails on a `StyleSheet.<member>` the installed React Native does not define. The member list is read out of React Native's own source, so it cannot drift on an upgrade. Exists because `StyleSheet.absoluteFillObject` was removed in 0.86 and spreading a missing property is silent: two styles lost their positioning with no warning and no failing test. Also fails on a style with both `alignSelf: 'stretch'` and `maxWidth`, which sits flush left on a wide screen (the welcome panel, 1.0.8 device pass) |
 | `tools/check-call-arity.mjs` | Fails on a call to one of our own imported functions with an illegal number of arguments. Parses the consumer AND the module rather than importing the module and reading `fn.length`: the modules most worth checking are the ones that cannot be loaded in node at all, and `fn.length` stops counting at the first default, so it cannot tell three required from one required and two optional. Its last check injects a short call into the real `App.js`, so its green cannot mean "matched nothing". Exists because `readSubRect(img, box, colour)` was called with two arguments, every import crashed for a day, and `check-imports`, a clean `expo export` and 1359 checks were all green throughout |
 | `tools/check-fs-sync.mjs` | Fails on an expo-file-system member used as if it were synchronous. The trap names are derived from the library's own Kotlin module rather than listed here, so the list cannot drift on an upgrade. Exists because this defect was made twice: fixed and written into a comment in `App.js`, then written again into `src/update-io.js` — see "A throttle that never throttled" |
 | `tools/chunks.mjs` | Reads a PNG's chunk table and any embedded ICC profile, and names the colour space **by its primaries** — the profile's name cannot, since Skia names both of the ones it writes "Skia". For the Display P3 question, which only the bytes can answer |
@@ -396,14 +396,14 @@ Both exit 1 on failure and have been verified to actually go red:
 ```
 python contrast.py                       # 16 WCAG token pairs + the scheme config
 python og.py <pages...>                  # OG extraction; needs fixtures below
-cd spike && node src/pixels.test.mjs     # 196 checks on the pixel math
+cd spike && node src/pixels.test.mjs     # 205 checks on the pixel math
 cd spike && node src/read.test.mjs       # 61 checks on the shared sub-rect read
 cd spike && node src/recover.test.mjs    # 49 checks on the picker-recovery policy
 cd spike && node src/sizing.test.mjs     # 92 checks on the output sizing
 cd spike && node src/plan.test.mjs       # 135 checks on the decision layer, tones and custom colours included
 cd spike && node src/crop.test.mjs       # 135 checks on the crop-gesture arithmetic
 cd spike && node src/compose.test.mjs    # 66 checks that the preview and the export are one composition
-cd spike && node src/layout.test.mjs     # 36 checks on the stage-stays-still numbers: caption slot, crop gutter, insets, TalkBack padding step
+cd spike && node src/layout.test.mjs     # 55 checks on the stage-stays-still numbers: caption slot, crop gutter, insets, TalkBack padding step, the colour rows' shared columns
 cd spike && node src/shell.test.mjs      # 129 checks on the editor's tool sessions, Style controls and Back
 cd spike && node src/autocrop.test.mjs   # 84 checks on the crop the editor opens on
 cd spike && node src/update.test.mjs     # 142 checks on the update check, Later, its URL allowlist, and its contract with the Kotlin
@@ -426,7 +426,7 @@ cd spike && node tools/check-copy.mjs    # 49 checks on the app's words and wher
 cd spike && node tools/png.test.mjs      # 16 checks on the PNG decoder
 cd spike && node tools/chunks.test.mjs   # 51 checks on the PNG chunk/ICC reader
 cd spike && node tools/check-fs-sync.mjs  # 4 files scanned + 21 self-checks on its own rule
-cd spike && node tools/check-style-members.mjs  # 60 checks; fails on a StyleSheet member RN does not define
+cd spike && node tools/check-style-members.mjs  # 79 checks; fails on a StyleSheet member RN does not define, or a style that stretches with a width cap
 cd spike && node tools/check-call-arity.mjs     # 14 checks; fails on a call with the wrong argument count
 cd spike && node tools/check-release-manifest.mjs     # 7 checks on release/latest.json, its sha256 included
 cd spike && node plugins/withReleaseSigning.test.mjs  # 34 checks on the release-signing patch (38 after a prebuild)
@@ -492,7 +492,7 @@ for t in src/pixels.test.mjs src/read.test.mjs src/recover.test.mjs \
   for b in $(grep -o "BREAK [!=]== '[a-z_0-9]*'" "$t" | sed "s/.*'\\(.*\\)'/\\1/" | sort -u); do
     BREAK=$b node "$t" >/dev/null 2>&1; [ $? = 1 ] || echo "NOT RED: $t $b"
   done
-done                                     # silence is the pass; 677 mutations (2026-12-15, counted as run, after saves moved into the Twitwa album)
+done                                     # silence is the pass; 683 mutations (2026-12-15, counted as run, after the colour rows' shared columns)
 ```
 
 Two things this loop had wrong, both of which hid mutations rather than reporting

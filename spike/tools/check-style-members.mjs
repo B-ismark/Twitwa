@@ -86,6 +86,9 @@ const MUTANTS = {
   // A file with references and no parsable StyleSheet.create reads as a pass
   // instead of a refusal, which is how a changed shape stops being checked.
   styles_floor_blind: 'styles_floor_blind',
+  // The third check stops looking, so a stretched style with a width cap
+  // passes and sits flush left on a wide phone again.
+  stretch_cap_blind: 'stretch_cap_blind',
 };
 
 if (process.argv.includes('--list-mutants')) {
@@ -244,6 +247,28 @@ function styleReport(src) {
   const refuse = refs.length > 0 && defined.length === 0 && !blind('styles_floor_blind');
   const missing = blind('styles_blind') ? [] : refs.filter((r) => !defined.includes(r));
   return { refs, defined, missing, refuse };
+}
+
+/**
+ * The styles in one file that both stretch (`alignSelf: 'stretch'`) and cap
+ * their width (`maxWidth`). Yoga stretches such a view, clamps it to the cap
+ * and leaves it at the START edge: centred by nothing. The welcome panel did
+ * exactly that, flush left on a 484dp Pixel 6 Pro and correct on every phone
+ * narrow enough never to reach the cap, so only a wide screen showed it
+ * (owner, 1.0.8 device pass). `width: '100%'` with the cap is the shape that
+ * the parent's alignItems centres. Reads style bodies with no nested braces,
+ * which is every style here.
+ */
+function stretchCapped(src) {
+  if (blind('stretch_cap_blind')) return [];
+  const code = stripComments(src);
+  const at = code.indexOf('StyleSheet.create({');
+  if (at === -1) return [];
+  const out = [];
+  for (const m of code.slice(at).matchAll(/([A-Za-z_$][\w$]*)\s*:\s*\{([^{}]*)\}/g)) {
+    if (/\balignSelf\s*:\s*['"]stretch['"]/.test(m[2]) && /\bmaxWidth\s*:/.test(m[2])) out.push(m[1]);
+  }
+  return out;
 }
 
 /** Every `StyleSheet.<member>` written in one file. */
@@ -405,6 +430,32 @@ for (const f of files) {
   }
   check(`${f}: all ${r.refs.length} styles.* of ${r.defined.length} defined`,
     r.missing.length === 0, `missing: ${r.missing.join(', ')}`);
+}
+
+// --- and no style stretches with a width cap --------------------------------
+console.log('');
+for (const f of files) {
+  const src = readFileSync(f, 'utf8');
+  if (!src.includes('StyleSheet.create({')) continue;
+  const bad = stretchCapped(src);
+  check(`${f}: no style both stretches and caps its width`, bad.length === 0, bad.join(', '));
+}
+{
+  // Against a source written to break it, for the same reason as the
+  // self-checks below: a clean tree cannot tell a working rule from a blind one.
+  const CAPPED = [
+    'const styles = StyleSheet.create({',
+    '  panel: {',
+    "    alignSelf: 'stretch',",
+    '    maxWidth: 360,',
+    '  },',
+    "  fine: { width: '100%', maxWidth: 360 },",
+    "  wide: { alignSelf: 'stretch' },",
+    '});',
+  ].join('\n');
+  const found = stretchCapped(CAPPED);
+  check('a stretched style with a width cap is reported, and only that one',
+    found.length === 1 && found[0] === 'panel', found.join(', '));
 }
 
 // --- self-checks on the second rule ----------------------------------------
