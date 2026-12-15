@@ -37,6 +37,14 @@ if (BREAK === 'caption_ignores_scale') {
   F.bottomPad = (i) => i + SPACE.md;
 } else if (BREAK === 'bottom_pad_ignores_inset') {
   F.bottomPad = () => SPACE.sm + SPACE.md;
+} else if (BREAK === 'swatch_cols_fixed') {
+  // Six columns at every width: the rows wrap where the tones do not.
+  F.swatchColumns = () => real.SWATCH_COLUMNS;
+} else if (BREAK === 'swatch_cols_no_font') {
+  // The font scale is ignored, so a large font overflows its column.
+  F.swatchColumns = (w) => real.swatchColumns(w, 1);
+} else if (BREAK === 'swatch_cols_uncapped') {
+  F.swatchColumns = (w, s = 1) => (w > 0 ? Math.max(1, Math.floor(w / Math.max(TOUCH + SPACE.md, Math.ceil(real.SWATCH_LABEL * s)))) : real.SWATCH_COLUMNS);
 } else if (BREAK === 'lift_never') {
   F.liftForSheet = () => ({ scale: 1, ty: 0 });
 } else if (BREAK === 'lift_always') {
@@ -191,6 +199,26 @@ console.log('stepPadding: TalkBack moves a tenth of the range');
   check('lift: an off-centre card still lands centred in the room', Math.abs((ob.top + ob.bottom) / 2 - (g + (600 - 250 - 2 * g) / 2)) < 1e-6);
   const huge = F.liftForSheet({ stageH: 300, cardTop: 0, cardH: 300, sheetH: 290 });
   check('lift: a sheet taller than the stage leaves a legible card, not a speck', huge.scale === real.LIFT_MIN_SCALE);
+}
+
+console.log('\nswatchColumns: one column count for every colour row');
+{
+  // The Style sheet's inner width is the screen less the sheet's margins and
+  // padding, 12dp each side of each.
+  const inner = (dp) => dp - 4 * SPACE.md;
+  check('six columns on a 484dp phone', F.swatchColumns(inner(484)) === 6, F.swatchColumns(inner(484)));
+  check('six on a 412dp phone, so the tones do not wrap', F.swatchColumns(inner(412)) === 6, F.swatchColumns(inner(412)));
+  check('five on a 360dp phone: Add and four colours still fit one line', F.swatchColumns(inner(360)) === 5, F.swatchColumns(inner(360)));
+  check('never more than the six tones', F.swatchColumns(2000) === 6, F.swatchColumns(2000));
+  check('six before the first layout, not one', F.swatchColumns(0) === 6, F.swatchColumns(0));
+  const big = F.swatchColumns(inner(360), 2);
+  check('a large font makes columns wider, so fewer of them', big < 5 && big >= 1, big);
+  for (const [dp, s] of [[360, 1], [412, 1.3], [484, 2], [320, 1]]) {
+    const w = inner(dp);
+    const col = w / F.swatchColumns(w, s);
+    check(`at ${dp}dp, font ${s}: a column fits a 48dp target and the label`,
+      col >= TOUCH + SPACE.md && col >= real.SWATCH_LABEL * s - 0.001, col.toFixed(1));
+  }
 }
 
 console.log(`\n${ran - fails}/${ran} checks passed${BREAK ? `  (BREAK=${BREAK})` : ''}`);

@@ -396,14 +396,14 @@ Both exit 1 on failure and have been verified to actually go red:
 ```
 python contrast.py                       # 16 WCAG token pairs + the scheme config
 python og.py <pages...>                  # OG extraction; needs fixtures below
-cd spike && node src/pixels.test.mjs     # 196 checks on the pixel math
+cd spike && node src/pixels.test.mjs     # 205 checks on the pixel math
 cd spike && node src/read.test.mjs       # 61 checks on the shared sub-rect read
 cd spike && node src/recover.test.mjs    # 49 checks on the picker-recovery policy
 cd spike && node src/sizing.test.mjs     # 92 checks on the output sizing
 cd spike && node src/plan.test.mjs       # 135 checks on the decision layer, tones and custom colours included
 cd spike && node src/crop.test.mjs       # 135 checks on the crop-gesture arithmetic
 cd spike && node src/compose.test.mjs    # 66 checks that the preview and the export are one composition
-cd spike && node src/layout.test.mjs     # 36 checks on the stage-stays-still numbers: caption slot, crop gutter, insets, TalkBack padding step
+cd spike && node src/layout.test.mjs     # 55 checks on the stage-stays-still numbers: caption slot, crop gutter, insets, TalkBack padding step, the colour rows' shared columns
 cd spike && node src/shell.test.mjs      # 129 checks on the editor's tool sessions, Style controls and Back
 cd spike && node src/autocrop.test.mjs   # 84 checks on the crop the editor opens on
 cd spike && node src/update.test.mjs     # 142 checks on the update check, Later, its URL allowlist, and its contract with the Kotlin
@@ -492,7 +492,7 @@ for t in src/pixels.test.mjs src/read.test.mjs src/recover.test.mjs \
   for b in $(grep -o "BREAK [!=]== '[a-z_0-9]*'" "$t" | sed "s/.*'\\(.*\\)'/\\1/" | sort -u); do
     BREAK=$b node "$t" >/dev/null 2>&1; [ $? = 1 ] || echo "NOT RED: $t $b"
   done
-done                                     # silence is the pass; 678 mutations (2026-12-15, counted as run, after the stretch-with-cap gate)
+done                                     # silence is the pass; 683 mutations (2026-12-15, counted as run, after the colour rows' shared columns)
 ```
 
 Two things this loop had wrong, both of which hid mutations rather than reporting
