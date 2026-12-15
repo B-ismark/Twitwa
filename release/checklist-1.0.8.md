@@ -40,7 +40,10 @@ few kilobytes of 1.0.7's 16,349,881 bytes. Record the size in the README.
 
 **Waiting pictures (PR #18)**
 - [ ] Share 3 screenshots in, then Close the first: on the start screen the count sits inside the welcome panel, below the hint, and Choose screenshot is the only filled button.
-- [ ] On a card with pictures waiting: an outlined pill with a count badge sits in the caption row; tapping it opens the next one.
+- [ ] On a card with pictures waiting: the pill with a count badge sits at the card's top-right, opposite Close, on a Surface fill; tapping it opens the next one. The row under the card holds only the notice and its View.
+- [ ] Open Crop: the pill goes with Close and comes back on Done. With an update on offer, the banner starts below the pill.
+- [ ] During a Save the pill is dimmed and does nothing.
+- [ ] Largest font size: the pill's words are cut short, never slide under Close; TalkBack still reads the whole sentence.
 - [ ] TalkBack reads the pill as "2 screenshots waiting".
 
 **From the device pass (PR #21)**
@@ -64,9 +67,9 @@ gh release create v1.0.8 /path/to/twitwa-1.0.8.apk \
 ## 4. Only now, `latest.json`
 
 Set `versionCode` 9, `versionName` "1.0.8", the v1.0.8 URL and the APK's
-`sha256`. For `notes`, use this text (363 characters; the reader's limit is 500):
+`sha256`. For `notes`, use this text (383 characters; the reader's limit is 500):
 
-> Saved cards now go into their own Twitwa album instead of in with your camera photos, and the notice after Save tells you where. Screenshots waiting their turn sit quietly beside the card. No more faint line from the clock at the top of a card, a tidier Style sheet, and a centred welcome screen on wide phones. Needs a 64-bit phone. Installs over 1.0.1 to 1.0.7.
+> Saved cards now go into their own Twitwa album instead of in with your camera photos, and the notice after Save tells you where. Screenshots waiting their turn now wait at the top of the card, opposite Close. No more faint line from the clock at the top of a card, a tidier Style sheet, and a centred welcome screen on wide phones. Needs a 64-bit phone. Installs over 1.0.1 to 1.0.7.
 
 Then run `cd spike && node tools/check-release-manifest.mjs`, commit, and
 follow README steps 6 and 7: verify the published asset, then watch the update

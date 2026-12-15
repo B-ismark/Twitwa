@@ -1044,7 +1044,7 @@ function Editor() {
     return receiving.current;
   }, [emit, receiveOnce]);
 
-  // The chip's tap: the next queued picture through the same ask as a new
+  // The waiting pill's tap: the next queued picture through the same ask as a new
   // share. On the chain, so it cannot overlap a take() that would delete it.
   const openWaiting = useCallback(() => {
     receiving.current = receiving.current.then(() => {
@@ -1067,7 +1067,7 @@ function Editor() {
   // has already asked, or the card had nothing to lose. On the chain, like
   // every take(), because the file it opens is one a take would keep only
   // while it is still queued. A picture that will not open leaves the empty
-  // screen with the rest still queued behind the chip, rather than the card
+  // screen with the rest still queued behind the pill, rather than the card
   // that was just closed.
   const advanceQueue = useCallback(() => {
     receiving.current = receiving.current.then(async () => {
@@ -1942,7 +1942,7 @@ function Editor() {
     // Back always lands on the start screen, queue or not (owner's call,
     // 2026-11-25). Back is how a person leaves; advancing on it meant one
     // press per waiting picture to get out of the app. The queue survives:
-    // the start screen shows the same "N waiting" chip, and Close is the
+    // the start screen shows the same waiting pill, and Close is the
     // route that moves on to the next card.
     else if (a === 'ask') confirmDiscard(COPY.discardCardTitle, COPY.discardCardBody, clearEditor);
     else if (a === 'leave') clearEditor();
@@ -2177,6 +2177,36 @@ function Editor() {
 
       {/* OVERLAYS. Everything below up to the closing of this area floats over
           the stage and takes no height from it: see src/layout.js. */}
+      {/* Close, floating over the stage's top-left, on the card view. It took
+          a row of its own, which made the stage 52dp shorter than it needed to
+          be; over the card it takes none. A surface fill so it reads over any
+          card, and it goes while a takeover tool is open because Crop has its
+          own Cancel and the corner is a crop handle's. */}
+      {src && !takeover ? (
+        <View style={styles.closeFloat} pointerEvents="box-none">
+          <Action label={COPY.close} icon="close" iconOnly palette={palette} fit onPress={goBack} />
+        </View>
+      ) : null}
+      {/* Pictures queued behind this card (the rest of a multi-image share, or a
+          share kept over unsaved work), floating opposite Close. Tapping asks
+          the same question a new share would. It sat in the caption row until
+          the 1.0.8 device pass: there it was squeezed to fit beside the
+          caption and crowded the notice and its button (owner's finding). Up
+          here it has a full 48dp row to itself, it is read with Close as the
+          things about this card rather than about what was just done, and the
+          update banner already starts below this row (overlayTop). It goes
+          with Close while a takeover tool is open: the corner is a crop
+          handle's. Only with a card open: on the empty screen the welcome
+          panel carries it. */}
+      {src && !takeover && queue.length > 0 ? (
+        <View style={styles.waitingFloat} pointerEvents="box-none">
+          <Waiting queue={queue} palette={palette} onPress={openWaiting} floating disabled={busy} />
+        </View>
+      ) : null}
+      {/* The update banner, below Close and the pill (overlayTop). After them
+          in the tree, though drawn apart from them, so TalkBack reaches Close
+          and the pill before the banner's Get and Later, the order they sit
+          in on screen. */}
       {update ? (
         <View style={[styles.update, { top: overlayTop(Boolean(src) && !takeover) }, { backgroundColor: palette.surface, borderColor: palette.signal }]}>
           <Text style={[styles.updateTitle, { color: palette.text }]}>
@@ -2229,17 +2259,6 @@ function Editor() {
               />
             )}
           </View>
-        </View>
-      ) : null}
-
-      {/* Close, floating over the stage's top-left, on the card view. It took
-          a row of its own, which made the stage 52dp shorter than it needed to
-          be; over the card it takes none. A surface fill so it reads over any
-          card, and it goes while a takeover tool is open because Crop has its
-          own Cancel and the corner is a crop handle's. */}
-      {src && !takeover ? (
-        <View style={styles.closeFloat} pointerEvents="box-none">
-          <Action label={COPY.close} icon="close" iconOnly palette={palette} fit onPress={goBack} />
         </View>
       ) : null}
       {ed && ed.tool === 'style' ? (
@@ -2344,18 +2363,12 @@ function Editor() {
             </Text>
           </View>
         </Pressable>
-        {/* Pictures queued behind this card (the rest of a multi-image share, or a
-            share kept over unsaved work). Tapping asks the same question a new
-            share would. */}
         {/* The notice's one button sits in the caption row's own chip slot, so
-            it moves nothing (P2: the stage never changes size). It takes the
-            waiting chip's place while it is up: both at once would squeeze the
-            caption, and the waiting chip is back in 6s. */}
+            it moves nothing (P2: the stage never changes size). The waiting
+            pill used to share this slot and gave way to it; it floats at the
+            card's top-right now, so the row is the notice's alone. */}
         {notice && noticeAction && !problem && !busy ? (
           <Chip label={noticeAction.label} palette={palette} on={false} toggle={false} onPress={noticeAction.run} />
-        ) : src && queue.length > 0 ? (
-          // Only with a card open: on the empty screen the panel carries it.
-          <Waiting queue={queue} palette={palette} onPress={openWaiting} />
         ) : null}
       </View>
 
@@ -3301,8 +3314,15 @@ const clamp01 = (v) => {
  *
  * TalkBack reads the whole sentence ("2 screenshots waiting"), not the badge
  * and the words as two pieces.
+ *
+ * `floating` is the card's top-right: a Surface fill, as Close has, so it
+ * reads over any card. In the welcome panel it stays an outline.
+ *
+ * `disabled` while a Save or Share runs, as More is: a tap opens the next
+ * picture, and swapping the card mid-export would land "Saved" on the wrong
+ * one.
  */
-function Waiting({ queue, palette, onPress }) {
+function Waiting({ queue, palette, onPress, floating = false, disabled = false }) {
   const label = waitingLabel(queue);
   if (label === null) return null;
   return (
@@ -3310,12 +3330,20 @@ function Waiting({ queue, palette, onPress }) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={[styles.chip, styles.waiting, { borderColor: palette.hairline }]}
+      disabled={disabled}
+      accessibilityState={{ disabled }}
+      style={[
+        styles.chip,
+        styles.waiting,
+        { borderColor: palette.hairline },
+        floating ? { backgroundColor: palette.surface } : null,
+        disabled ? styles.textButtonOff : null,
+      ]}
     >
       <View style={[styles.waitingBadge, { backgroundColor: palette.signal }]}>
         <Text style={[styles.waitingCount, { color: palette.onSignal }]}>{queueCount(queue)}</Text>
       </View>
-      <Text style={[styles.chipText, { color: palette.text }]} numberOfLines={1}>
+      <Text style={[styles.chipText, styles.waitingText, { color: palette.text }]} numberOfLines={1}>
         {waitingNoun(queue)}
       </Text>
     </Pressable>
@@ -3484,7 +3512,18 @@ const styles = StyleSheet.create({
   // The Close control, over the stage's top-left: the stage's own margin plus a
   // gap, so it sits inside the card's corner rather than on the screen's edge.
   closeFloat: { position: 'absolute', top: SPACE.sm, left: SPACE.md + SPACE.sm, minWidth: TOUCH },
-  // `top` is inline (`overlayTop`): it clears Close when Close is there.
+  // The waiting pill, over the stage's top-right, mirroring Close. Its left
+  // edge stops a gap short of Close, so at a large font size the words are
+  // cut short rather than the pill sliding under Close.
+  waitingFloat: {
+    position: 'absolute',
+    top: SPACE.sm,
+    right: SPACE.md + SPACE.sm,
+    left: SPACE.md + SPACE.sm + TOUCH + SPACE.sm,
+    alignItems: 'flex-end',
+  },
+  // `top` is inline (`overlayTop`): it clears Close and the waiting pill,
+  // which share the one row.
   update: {
     position: 'absolute',
     left: SPACE.md,
@@ -3690,6 +3729,8 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.pill,
   },
   waitingCount: { ...TYPE.label, fontSize: 13 },
+  // Shrinks, so a bounded pill (waitingFloat) cuts the words, not the badge.
+  waitingText: { flexShrink: 1 },
   panelWaiting: { marginTop: SPACE.lg },
 
   // A text button: no fill, no border, only the touch target around the word.
