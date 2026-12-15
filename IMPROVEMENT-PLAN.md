@@ -112,7 +112,8 @@ README, and generating icon PNGs from SVG.
    their behaviour and changes four things on purpose:
    - **Saves land where they did**: `DCIM/` (the root, no album), display name `Twitwa-YYYYMMDD-HHMMSS.ext`,
      the images collection, pending while written. Below API 29 the file is written into public DCIM and
-     scanned, as media-library's legacy factory did.
+     scanned, as media-library's legacy factory did. *(Superseded in 1.0.8: saves go into their own album,
+     `Pictures/Twitwa/`, on both routes; see `OutModule.kt`, WHERE A SAVE LANDS.)*
    - **The permission line moved from 30 to 29.** From API 29 an app may insert its own image with
      `RELATIVE_PATH` and no permission; media-library drew the line at 30 and asked Android 10 phones for
      `WRITE_EXTERNAL_STORAGE` it did not use. The module's manifest declares it with `maxSdkVersion` 28.

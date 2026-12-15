@@ -152,7 +152,7 @@ export const COPY = {
   pickFailed: 'That screenshot could not be opened. Pick another one.',
   renderFailed: 'The card could not be made. Try again.',
   shareFailed: 'This phone has no way to share the card.',
-  saveFailed: 'The card could not be saved to Photos. Try Share instead.',
+  saveFailed: 'The card could not be saved. Try Share instead.',
   copyFailed: 'The card could not be copied. Try Share instead.',
   // Receiving a share. Only the two a person can act on differently get their
   // own sentence; see src/sharein.js.
@@ -161,12 +161,14 @@ export const COPY = {
   sharedTooBig: 'That picture is too large to open.',
   // Says where: cards go into their own album, not in with the camera's
   // photos (from 1.0.8), and this is the one moment a person can learn that.
+  // The only line that names a place; the others say "saved", so the app
+  // never calls the same place two things. out.test checks the album name.
   saved: 'Saved to the Twitwa album',
   // The button on that notice: opens the card in the gallery.
   viewSaved: 'View',
   viewFailed: 'The card could not be opened. Find it in your gallery.',
   // Save tapped again on a card that has not changed since it was saved.
-  alreadySavedTitle: 'Already in Photos',
+  alreadySavedTitle: 'Already saved',
   alreadySavedBody: 'This card is saved and nothing has changed since. Save another copy?',
   alreadySavedOk: 'OK',
   saveAgain: 'Save again',

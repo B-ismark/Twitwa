@@ -409,7 +409,7 @@ cd spike && node src/autocrop.test.mjs   # 84 checks on the crop the editor open
 cd spike && node src/update.test.mjs     # 142 checks on the update check, Later, its URL allowlist, and its contract with the Kotlin
 cd spike && node src/sharein.test.mjs    # 98 checks on what a received share means, the queue plans, and its contract with the Kotlin
 cd spike && node src/encoder.test.mjs    # 71 checks on which encoder writes the card, the PNG chunk reader, and the contract with the pixels Kotlin
-cd spike && node src/out.test.mjs        # 121 checks on when Save asks for a permission, what a failed Share/Save/Copy says, and the contract with the out Kotlin, its manifest and App.js
+cd spike && node src/out.test.mjs        # 122 checks on when Save asks for a permission, what a failed Share/Save/Copy says, and the contract with the out Kotlin, its manifest and App.js
 cd spike && node src/queue.test.mjs      # 42 checks on the multi-image queue: cap, order, the keep list, the waiting pill's sentence, words and count, and skipped wording
 cd spike && node src/icons.test.mjs      # 101 checks: every icon the app names exists, every path parses, icon-only controls keep 44dp
 cd spike && node src/mark.test.mjs       # 26 checks: the mark stays in the launcher's safe circle, and art.mjs draws from it

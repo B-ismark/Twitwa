@@ -33,7 +33,7 @@
 // up that was its "modern" factory; below 30 its "legacy" one copied the file
 // into a public directory under a name that does not clash (name_2, name_3 ...)
 // and had MediaScannerConnection report the row's URI. This does the same,
-// into the album, with one change of threshold:
+// with two changes: the album above, and the threshold:
 //
 //   API 29 and up  -> the RELATIVE_PATH route. MediaStore.MediaColumns
 //                     .RELATIVE_PATH and IS_PENDING were added in 29, and an
@@ -303,7 +303,9 @@ class OutModule : Module() {
     }
     @Suppress("DEPRECATION")
     val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), ALBUM)
-    if (!dir.isDirectory && !dir.mkdirs()) throw fail("save-failed", "could not make the album folder")
+    // mkdirs first: false when the folder is already there, or when something
+    // else made it a moment ago, and only then is isDirectory asked.
+    if (!dir.mkdirs() && !dir.isDirectory) throw fail("save-failed", "could not make the album folder")
     val dest = uniqueFileIn(dir, name)
     // Hidden while it is written, so the scanner never sees half a file.
     val part = File(dir, ".${dest.name}.part")
