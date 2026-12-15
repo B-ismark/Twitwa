@@ -3476,9 +3476,13 @@ const styles = StyleSheet.create({
   wordmark: { ...TYPE.wordmark, marginTop: SPACE.md },
   // The welcome panel: a dashed edge, no fill, so it reads as a place rather
   // than a second button (see the empty state). No fixed height: a larger font
-  // only makes it taller.
+  // only makes it taller. Full width up to 360, centred by `empty`. It was
+  // `alignSelf: 'stretch'`, which Yoga clamps to maxWidth at the START edge,
+  // so on a stage wider than 360 plus padding (a Pixel 6 Pro at 484dp) the
+  // panel sat flush left (owner, 1.0.8 device pass). The dialog card is sized
+  // the same way.
   panel: {
-    alignSelf: 'stretch',
+    width: '100%',
     maxWidth: 360,
     alignItems: 'center',
     justifyContent: 'center',
